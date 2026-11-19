@@ -1,0 +1,33 @@
+{
+  "name": "turbo-starter",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build storybook:build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format:check": "turbo run format:check",
+    "test": "turbo run test:unit test:e2e",
+    "test:unit": "turbo run test:unit",
+    "test:e2e": "turbo run test:e2e",
+    "verify": "bash tools/verify.sh",
+    "env:check": "bash tools/env-check.sh",
+    "figma:check": "node tools/figma-check.mjs",
+    "browsers:install": "bash tools/browsers-install.sh",
+    "storybook": "pnpm --filter @repo/storybook dev",
+    "storybook:build": "turbo run storybook:build --filter=@repo/storybook",
+    "storybook:test": "turbo run storybook:test --filter=@repo/storybook",
+    "stage:status": "node tools/status.mjs",
+    "stage:approve": "node tools/approve.mjs",
+    "stage:guard": "node tools/stage-guard.mjs",
+    "stage:reset": "node tools/reset.mjs"
+  },
+  "devDependencies": {
+    "turbo": "2.11.12"
+  }
+}

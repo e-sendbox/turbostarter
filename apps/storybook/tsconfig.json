@@ -1,0 +1,7 @@
+{
+  "extends": "@repo/typescript-config/react.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"]
+  },
+  "include": [".storybook", "tests", "playwright.config.ts"]
+}

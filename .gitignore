@@ -1,0 +1,16 @@
+node_modules/
+.turbo/
+dist/
+storybook-static/
+coverage/
+playwright-report/
+test-results/
+stats.html
+
+.env
+.env.local
+
+design/raw/*
+!design/raw/.gitkeep
+
+.DS_Store
