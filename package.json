@@ -2,9 +2,19 @@
   "name": "turbo-starter",
   "version": "0.0.0",
   "private": true,
-  "packageManager": "pnpm@12.21.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.12.0",
+    "npm": "^10"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "^10"
+    }
   },
   "scripts": {
     "dev": "turbo run dev",
@@ -15,17 +25,15 @@
     "test": "turbo run test:unit test:e2e",
     "test:unit": "turbo run test:unit",
     "test:e2e": "turbo run test:e2e",
-    "verify": "bash tools/verify.sh",
-    "env:check": "bash tools/env-check.sh",
-    "figma:check": "node tools/figma-check.mjs",
-    "browsers:install": "bash tools/browsers-install.sh",
-    "storybook": "pnpm --filter @repo/storybook dev",
+    "verify": "turbo run lint typecheck format:check build",
+    "env:check": "node package_scripts/env-check.mjs",
+    "figma:check": "node package_scripts/figma-check.mjs",
+    "browsers:install": "playwright install chromium",
+    "storybook": "npm run dev --workspace=@repo/storybook",
     "storybook:build": "turbo run storybook:build --filter=@repo/storybook",
     "storybook:test": "turbo run storybook:test --filter=@repo/storybook",
-    "stage:status": "node tools/status.mjs",
-    "stage:approve": "node tools/approve.mjs",
-    "stage:guard": "node tools/stage-guard.mjs",
-    "stage:reset": "node tools/reset.mjs"
+    "stage:status": "node package_scripts/stage.mjs status",
+    "stage:check": "node package_scripts/stage.mjs check"
   },
   "devDependencies": {
     "turbo": "2.11.12"

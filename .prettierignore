@@ -4,6 +4,6 @@ storybook-static
 coverage
 playwright-report
 test-results
-pnpm-lock.yaml
-stages
-design
+package-lock.json
+agent_report
+app_design

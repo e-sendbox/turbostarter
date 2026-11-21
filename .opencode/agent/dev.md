@@ -5,19 +5,19 @@ permission:
   edit:
     '*': allow
     '*opencode*': deny
-    '*tools/**': deny
+    '*package_scripts/**': deny
     '*AGENTS.md': deny
-    '*stages/approvals.json': deny
     '*tests/**': deny
     '*.test.*': deny
     '*.spec.*': deny
     '*vitest.config.*': deny
     '*playwright.config.*': deny
     '*package.json': deny
-    '*pnpm-lock.yaml': deny
+    '*package-lock.json': deny
   bash:
     '*': ask
-    '*stage:guard*': allow
+    '*stage:check*': allow
+    '*stage:status*': allow
     '*figma:check*': allow
     '*run dev*': allow
     '*run build': allow
@@ -27,18 +27,13 @@ permission:
     '*run lint': allow
     '*run storybook*': allow
     '*storybook:build*': allow
-    '*pnpm verify*': allow
+    '*npm run verify*': allow
     '*turbo run*': allow
-    '*tools/verify.sh*': allow
     '*git status*': allow
     '*git diff*': allow
     '*git log*': allow
     '*git add*': allow
     '*git commit*': allow
-    '*stage:approve*': deny
-    '*stage:reset*': deny
-    '*approve.mjs*': deny
-    '*reset.mjs*': deny
     '*run *test*': deny
     '*vitest*': deny
     '*playwright*': deny

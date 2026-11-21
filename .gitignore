@@ -10,7 +10,7 @@ stats.html
 .env
 .env.local
 
-design/raw/*
-!design/raw/.gitkeep
+app_design/raw/*
+!app_design/raw/.gitkeep
 
 .DS_Store

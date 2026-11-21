@@ -5,30 +5,24 @@ permission:
   edit:
     '*': allow
     '*opencode*': deny
-    '*tools/**': deny
+    '*package_scripts/**': deny
     '*AGENTS.md': deny
-    '*stages/approvals.json': deny
   bash:
     '*': ask
-    '*stage:guard*': allow
+    '*stage:check*': allow
+    '*stage:status*': allow
     '*env:check*': allow
-    '*pnpm install*': allow
-    '*pnpm verify*': allow
+    '*npm install*': allow
+    '*npm run verify*': allow
     '*turbo run lint*': allow
     '*turbo run typecheck*': allow
     '*turbo run format*': allow
     '*turbo run build*': allow
-    '*tools/verify.sh*': allow
-    '*tools/env-check.sh*': allow
     '*git status*': allow
     '*git diff*': allow
     '*git log*': allow
     '*git add*': allow
     '*git commit*': allow
-    '*stage:approve*': deny
-    '*stage:reset*': deny
-    '*approve.mjs*': deny
-    '*reset.mjs*': deny
     '*run *test*': deny
     '*vitest*': deny
     '*playwright*': deny

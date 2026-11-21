@@ -1,6 +1,6 @@
 # turbo-starter
 
-Шаблон репозитория для одного проекта: приложение, UI-кит и Storybook. Процесс разбит на этапы, каждый этап запускает и принимает человек.
+Шаблон репозитория для одного проекта: приложение, UI-кит и Storybook. Процесс разбит на этапы. Каждый этап запускает человек, он же решает, когда переходить к следующему.
 
 ## Что внутри
 
@@ -17,26 +17,27 @@ turbo-starter/
 │  ├─ tokens/         токены из Figma
 │  ├─ eslint-config/  общий ESLint
 │  └─ typescript-config/
-├─ design/            сырьё и планы из Figma
-├─ stages/            отчёты этапов и approvals.json
-├─ tools/             страж, подтверждения, проверки
+├─ app_design/        сырьё и планы из Figma
+├─ agent_report/      отчёты этапов
+├─ package_scripts/   stage, окружение, Figma
 ├─ turbo.json
 └─ package.json
 ```
 
+Пакеты объявлены в `package.json` → `workspaces`. `package_scripts/` — автоматизация репозитория; в `packages/` только переиспользуемые пакеты и конфиги.
+
 ## Требования
 
 - Node.js >= 22.12
-- pnpm >= 12
+- npm 10.x (идёт вместе с Node.js)
 - git
 
 ## Быстрый старт
 
 ```bash
-corepack enable
-pnpm install
-pnpm env:check
-pnpm dev
+npm install
+npm run env:check
+npm run dev
 ```
 
 - приложение: http://localhost:5173
@@ -45,18 +46,18 @@ pnpm dev
 Отдельные команды:
 
 ```bash
-pnpm storybook
-pnpm verify
-pnpm test:unit
-pnpm test:e2e
-pnpm storybook:build
-pnpm storybook:test
+npm run storybook
+npm run verify
+npm run test:unit
+npm run test:e2e
+npm run storybook:build
+npm run storybook:test
 ```
 
 Перед E2E один раз установи браузер:
 
 ```bash
-pnpm browsers:install
+npm run browsers:install
 ```
 
 Для Figma экспортируй переменные в терминале до запуска opencode:
@@ -67,59 +68,53 @@ export FIGMA_FILE_KEY=...
 opencode
 ```
 
-Проверка: `pnpm figma:check`. Если opencode уже запущен, перезапусти его: окружение наследуется при старте.
+Проверка: `npm run figma:check`. Если opencode уже запущен, перезапусти его: окружение наследуется при старте.
 
 ## Как этим управлять
 
 ### Этапы
 
-| id  | Этап          | Команда            | Отчёт                       |
-| --- | ------------- | ------------------ | --------------------------- |
-| 00  | Окружение     | `/00-env`          | `stages/00-report.md`       |
-| 01a | UI-кит        | `/01a-ui-kit`      | `stages/01a-ui-toolkit.md`  |
-| 01b | Storybook     | `/01b-storybook`   | `stages/01b-storybook.md`   |
-| 02  | QA Storybook  | `/02-qa-storybook` | `stages/02-qa-storybook.md` |
-| 03  | Приложение    | `/03-app`          | `stages/03-app.md`          |
-| 04a | Тест-дизайн   | `/04a-qa-prep`     | `stages/04a-test-design.md` |
-| 04b | Прогон тестов | `/04b-qa-run`      | `stages/04b-qa-run.md`      |
+| id  | Этап          | Команда            | Отчёт                             |
+| --- | ------------- | ------------------ | --------------------------------- |
+| 00  | Окружение     | `/00-env`          | `agent_report/00-report.md`       |
+| 01a | UI-кит        | `/01a-ui-kit`      | `agent_report/01a-ui-toolkit.md`  |
+| 01b | Storybook     | `/01b-storybook`   | `agent_report/01b-storybook.md`   |
+| 02  | QA Storybook  | `/02-qa-storybook` | `agent_report/02-qa-storybook.md` |
+| 03  | Приложение    | `/03-app`          | `agent_report/03-app.md`          |
+| 04a | Тест-дизайн   | `/04a-qa-prep`     | `agent_report/04a-test-design.md` |
+| 04b | Прогон тестов | `/04b-qa-run`      | `agent_report/04b-qa-run.md`      |
 
 Команды запускаются в opencode. Команда работает только со своим этапом и останавливается после отчёта.
 
-### Подтверждение
+### Переход к следующему этапу
 
-Посмотреть состояние:
-
-```bash
-pnpm stage:status
-```
-
-Подтвердить этап после проверки отчёта:
+Посмотреть, какие отчёты уже есть:
 
 ```bash
-pnpm stage:approve 01a
+npm run stage:status
 ```
 
-Сбросить подтверждения с этапа и позже, если переделываешь работу:
+Проверить, что для этапа готовы отчёты предыдущих этапов и обязательные файлы:
 
 ```bash
-pnpm stage:reset 01a
+npm run stage:check 01a
 ```
 
-`stage:approve` записывает SHA-256 отчёта. Если отчёт изменить после подтверждения, `stage:status` покажет `устарел`, а `stage:guard` не пустит следующий этап.
+Если проверка прошла, запускай следующий этап. Переход к следующему этапу — это твой запуск следующей команды.
 
-Агенты не могут запускать `stage:approve` и `stage:reset` и не могут менять `stages/approvals.json`. Подтверждает только человек.
+Отчёт — живой документ. Его можно дополнять и править после просмотра. `stage:status` и `stage:check` не следят за изменениями содержимого.
 
 ### Защита от лишней работы агента
 
-- Каждая команда начинается с `pnpm stage:guard <id>`.
-- Страж проверяет все предыдущие подтверждения и хеши отчётов.
-- Без подтверждения следующий этап не стартует.
+- Каждая команда начинается с `npm run stage:check <id>`.
+- Проверка смотрит отчёты предыдущих этапов и обязательные файлы текущего.
 - Одна команда — один этап.
 - Отчёт пишется по фиксированному пути.
+- Следующий этап запускает человек.
 
 ### Как работает Turbo
 
-Turbo запускает задачи внутри этапа. Он не управляет этапами и не заменяет подтверждение.
+Turbo запускает задачи внутри этапа. Он не управляет этапами.
 
 | Задача            | Что делает                      | Кэш                                  |
 | ----------------- | ------------------------------- | ------------------------------------ |
@@ -133,9 +128,9 @@ Turbo запускает задачи внутри этапа. Он не упр�
 | `format:check`    | Prettier                        | нет                                  |
 | `dev`             | dev-серверы                     | нет                                  |
 
-`pnpm verify` запускает `lint`, `typecheck`, `format:check` и `build` через Turbo.
+`npm run verify` запускает `lint`, `typecheck`, `format:check` и `build` через Turbo.
 
-Между этапами нет `dependsOn`: иначе Turbo сам потащил бы следующий этап. Зависимости есть только внутри этапа.
+Между этапами нет `dependsOn`: этапы запускает человек. Зависимости есть только внутри этапа.
 
 ## Как его переиспользовать
 
@@ -150,7 +145,7 @@ Turbo запускает задачи внутри этапа. Он не упр�
 ### Вариант 2. create-turbo
 
 ```bash
-pnpm dlx create-turbo@latest -e https://github.com/<ты>/turbo-starter clinic-dental
+npx create-turbo@latest -e https://github.com/<ты>/turbo-starter clinic-dental
 ```
 
 ### Вариант 3. Копирование
@@ -160,14 +155,14 @@ cp -r turbo-starter clinic-dental
 cd clinic-dental
 rm -rf .git
 git init
-pnpm install
+npm install
 ```
 
 ### Чек-лист нового проекта
 
 1. Переименуй `name` в корневом `package.json`.
 2. Экспортируй `FIGMA_TOKEN` и `FIGMA_FILE_KEY` перед запуском opencode.
-3. Запусти `pnpm env:check` и `pnpm verify`.
+3. Запусти `npm run env:check` и `npm run verify`.
 4. Выполни этап `/00-env` и заполни контракт проекта.
 5. Дальше иди по этапам.
 
@@ -204,7 +199,7 @@ pnpm install
 3. Добавь шаг в `.opencode/command/04b-qa-run.md`:
 
 ```md
-3. Запусти `pnpm turbo run knip`.
+3. Запусти `npx turbo run knip`.
 ```
 
 4. Разреши команду QA-агенту в `.opencode/agent/qa.md`:
@@ -213,15 +208,15 @@ pnpm install
 '*knip*': allow
 ```
 
-5. Добавь гейт в `stages/quality-passport.md`.
+5. Добавь гейт в `agent_report/quality-passport.md`.
 
-Отчёт и путь подтверждения менять не нужно: этап остаётся тем же.
+Отчёт и путь этапа менять не нужно: этап остаётся тем же.
 
 ### Пример 2. Добавить новый этап
 
 Например, этап `05-deploy`.
 
-1. Добавь этап в `tools/stages.mjs` в нужное место:
+1. Добавь этап в `package_scripts/stage-lib.mjs` в нужное место:
 
 ```js
 {
@@ -229,8 +224,8 @@ pnpm install
   title: 'Деплой',
   owner: 'setup',
   command: '/05-deploy',
-  report: 'stages/05-deploy.md',
-  requires: ['stages/04b-qa-run.md'],
+  report: 'agent_report/05-deploy.md',
+  requires: ['agent_report/04b-qa-run.md'],
 }
 ```
 
@@ -242,10 +237,10 @@ description: Этап 05. Деплой
 agent: setup
 ---
 
-1. Запусти `pnpm stage:guard 05`.
-2. Запусти `pnpm deploy`.
-3. Заполни `stages/05-deploy.md`.
-4. Остановись. Подтверждение этапа — за человеком.
+1. Запусти `npm run stage:check 05`.
+2. Запусти `npm run deploy`.
+3. Заполни `agent_report/05-deploy.md`.
+4. Остановись. Следующий этап запускает человек.
 ```
 
 3. Добавь скрипт `deploy` в корневой `package.json`.
@@ -255,16 +250,16 @@ agent: setup
 5. Проверь:
 
 ```bash
-pnpm stage:status
+npm run stage:status
 ```
 
-Новый этап появится в цепочке. Страж автоматически потребует подтверждение этапа 04b.
+Новый этап появится в цепочке. Проверка потребует отчёт этапа 04b.
 
 ### Пример 3. Разделить этап на два
 
 Например, разделить 01a на токены и компоненты.
 
-1. В `tools/stages.mjs` замени один этап на два:
+1. В `package_scripts/stage-lib.mjs` замени один этап на два:
 
 ```js
 {
@@ -272,16 +267,16 @@ pnpm stage:status
   title: 'Токены',
   owner: 'dev',
   command: '/01a-tokens',
-  report: 'stages/01a-tokens.md',
-  requires: ['stages/00-project-contract.md'],
+  report: 'agent_report/01a-tokens.md',
+  requires: ['agent_report/00-project-contract.md'],
 },
 {
   id: '01b',
   title: 'Компоненты',
   owner: 'dev',
   command: '/01b-components',
-  report: 'stages/01b-components.md',
-  requires: ['design/token-plan.md'],
+  report: 'agent_report/01b-components.md',
+  requires: ['app_design/token-plan.md'],
 }
 ```
 
@@ -289,13 +284,13 @@ pnpm stage:status
 
 3. Обнови `requires` у следующих этапов и таблицу в `AGENTS.md`.
 
-4. Сбрось старые подтверждения:
+4. Проверь:
 
 ```bash
-pnpm stage:reset 01a
+npm run stage:status
 ```
 
-Старые отчёты можно оставить как историю, но подтверждения старых id больше не действуют.
+Старые отчёты можно оставить как историю. Проверка новых этапов будет смотреть на новые пути.
 
 ## Что сознательно не входит
 
@@ -306,9 +301,10 @@ pnpm stage:reset 01a
 
 ## Частые проблемы
 
-- `pnpm: command not found` — выполни `corepack enable`.
-- Playwright не находит браузер — выполни `pnpm browsers:install`.
-- `stage:guard` пишет «не подтверждён» — проверь отчёт и выполни `pnpm stage:approve <id>`.
-- `stage:status` пишет «устарел» — отчёт изменили после подтверждения. Переподтверди или сбрось цепочку.
+- `npm: command not found` — установи Node.js LTS, npm идёт вместе с ним.
+- Turbo не видит пакеты — проверь `workspaces` в корневом `package.json` и `name` в пакетах.
+- Playwright не находит браузер — выполни `npm run browsers:install`.
+- `stage:check` пишет «нет отчёта» или «нет файла» — выполни предыдущий этап или проверь путь.
+- `stage:status` показывает «нет отчёта» — отчёт ещё не создан.
 - Storybook не видит stories — проверь пути в `apps/storybook/.storybook/main.ts`.
 - Тесты и сборки идут медленно — проект лежит на Windows-диске (`/mnt/c`). Для скорости перенеси его в Linux-раздел, например `~/projects`.

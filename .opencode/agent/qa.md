@@ -10,12 +10,12 @@ permission:
     '*vitest.config.*': allow
     '*playwright.config.*': allow
     '*.storybook/**': allow
-    '*stages/**': allow
-    '*stages/approvals.json': deny
+    '*agent_report/**': allow
     '*stats.html': allow
   bash:
     '*': ask
-    '*stage:guard*': allow
+    '*stage:check*': allow
+    '*stage:status*': allow
     '*run *test*': allow
     '*test:unit*': allow
     '*test:e2e*': allow
@@ -27,20 +27,14 @@ permission:
     '*run typecheck*': allow
     '*run build*': allow
     '*run preview*': allow
-    '*pnpm verify*': allow
-    '*tools/verify.sh*': allow
-    '*tools/env-check.sh*': allow
+    '*npm run verify*': allow
     '*git status*': allow
     '*git diff*': allow
     '*git log*': allow
     '*git add*': allow
     '*git commit*': allow
     '*browsers:install*': deny
-    '*browsers-install.sh*': deny
-    '*stage:approve*': deny
-    '*stage:reset*': deny
-    '*approve.mjs*': deny
-    '*reset.mjs*': deny
+    '*playwright install*': deny
     '*npm audit fix*': deny
     '*git push*': deny
     '*git tag*': deny
