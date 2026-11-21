@@ -2,6 +2,7 @@
   "name": "turbo-starter",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -18,24 +19,35 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "build": "turbo run build storybook:build",
+    "build": "turbo run @repo/web#app:build @repo/storybook#storybook:build",
+    "app:build": "turbo run @repo/web#app:build",
+    "ui:build": "turbo run @repo/ui#ui:build",
+    "tokens:build": "turbo run @repo/tokens#tokens:build",
+    "storybook": "npm run dev --workspace=@repo/storybook",
+    "storybook:build": "turbo run @repo/storybook#storybook:build",
+    "storybook:test": "turbo run @repo/storybook#storybook:test",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "format:check": "turbo run format:check",
-    "test": "turbo run test:unit test:e2e",
-    "test:unit": "turbo run test:unit",
-    "test:e2e": "turbo run test:e2e",
-    "verify": "turbo run lint typecheck format:check build",
+    "verify": "turbo run lint typecheck format:check",
+    "test": "turbo run @repo/web#test:unit:app @repo/web#test:e2e:app",
+    "test:unit": "turbo run @repo/web#test:unit:app",
+    "test:e2e": "turbo run @repo/web#test:e2e:app",
+    "test:unit:app": "turbo run @repo/web#test:unit:app",
+    "test:e2e:app": "turbo run @repo/web#test:e2e:app",
+    "build:test:unit": "turbo run @repo/web#build:test:unit",
+    "build:test:e2e": "turbo run @repo/web#build:test:e2e",
     "env:check": "node package_scripts/env-check.mjs",
+    "env:lint": "eslint package_scripts",
+    "env:build": "node -e \"console.log('env build complete')\"",
     "figma:check": "node package_scripts/figma-check.mjs",
     "browsers:install": "playwright install chromium",
-    "storybook": "npm run dev --workspace=@repo/storybook",
-    "storybook:build": "turbo run storybook:build --filter=@repo/storybook",
-    "storybook:test": "turbo run storybook:test --filter=@repo/storybook",
     "stage:status": "node package_scripts/stage.mjs status",
     "stage:check": "node package_scripts/stage.mjs check"
   },
   "devDependencies": {
+    "@repo/eslint-config": "*",
+    "eslint": "10.15.0",
     "turbo": "2.11.12"
   }
 }

@@ -10,15 +10,17 @@ permission:
     '*vitest.config.*': allow
     '*playwright.config.*': allow
     '*.storybook/**': allow
-    '*agent_report/**': allow
+    '*prj_docs/**': allow
     '*stats.html': allow
   bash:
     '*': ask
     '*stage:check*': allow
     '*stage:status*': allow
     '*run *test*': allow
-    '*test:unit*': allow
-    '*test:e2e*': allow
+    '*build:test:unit*': allow
+    '*build:test:e2e*': allow
+    '*test:unit:app*': allow
+    '*test:e2e:app*': allow
     '*storybook:test*': allow
     '*storybook:build*': allow
     '*vitest*': allow

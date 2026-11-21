@@ -5,5 +5,7 @@ coverage
 playwright-report
 test-results
 package-lock.json
-agent_report
-app_design
+reports
+.stryker-tmp
+prj_docs
+prj_design

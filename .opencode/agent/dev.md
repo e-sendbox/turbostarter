@@ -20,6 +20,9 @@ permission:
     '*stage:status*': allow
     '*figma:check*': allow
     '*run dev*': allow
+    '*run app:build*': allow
+    '*run ui:build*': allow
+    '*run tokens:build*': allow
     '*run build': allow
     '*run build *': allow
     '*run preview*': allow

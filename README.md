@@ -17,8 +17,8 @@ turbo-starter/
 │  ├─ tokens/         токены из Figma
 │  ├─ eslint-config/  общий ESLint
 │  └─ typescript-config/
-├─ app_design/        сырьё и планы из Figma
-├─ agent_report/      отчёты этапов
+├─ prj_design/        сырьё и планы из Figma
+├─ prj_docs/          отчёты этапов
 ├─ package_scripts/   stage, окружение, Figma
 ├─ turbo.json
 └─ package.json
@@ -46,12 +46,15 @@ npm run dev
 Отдельные команды:
 
 ```bash
-npm run storybook
-npm run verify
-npm run test:unit
-npm run test:e2e
+npm run app:build
+npm run ui:build
 npm run storybook:build
 npm run storybook:test
+npm run build:test:unit
+npm run test:unit:app
+npm run build:test:e2e
+npm run test:e2e:app
+npm run verify
 ```
 
 Перед E2E один раз установи браузер:
@@ -74,17 +77,29 @@ opencode
 
 ### Этапы
 
-| id  | Этап          | Команда            | Отчёт                             |
-| --- | ------------- | ------------------ | --------------------------------- |
-| 00  | Окружение     | `/00-env`          | `agent_report/00-report.md`       |
-| 01a | UI-кит        | `/01a-ui-kit`      | `agent_report/01a-ui-toolkit.md`  |
-| 01b | Storybook     | `/01b-storybook`   | `agent_report/01b-storybook.md`   |
-| 02  | QA Storybook  | `/02-qa-storybook` | `agent_report/02-qa-storybook.md` |
-| 03  | Приложение    | `/03-app`          | `agent_report/03-app.md`          |
-| 04a | Тест-дизайн   | `/04a-qa-prep`     | `agent_report/04a-test-design.md` |
-| 04b | Прогон тестов | `/04b-qa-run`      | `agent_report/04b-qa-run.md`      |
+| id  | Этап          | Команда            | Отчёт                         |
+| --- | ------------- | ------------------ | ----------------------------- |
+| 00  | Окружение     | `/00-env`          | `prj_docs/00-report.md`       |
+| 01a | UI-кит        | `/01a-ui-kit`      | `prj_docs/01a-ui-toolkit.md`  |
+| 01b | Storybook     | `/01b-storybook`   | `prj_docs/01b-storybook.md`   |
+| 02  | QA Storybook  | `/02-qa-storybook` | `prj_docs/02-qa-storybook.md` |
+| 03  | Приложение    | `/03-app`          | `prj_docs/03-app.md`          |
+| 04a | Тест-дизайн   | `/04a-qa-prep`     | `prj_docs/04a-test-design.md` |
+| 04b | Прогон тестов | `/04b-qa-run`      | `prj_docs/04b-qa-run.md`      |
 
 Команды запускаются в opencode. Команда работает только со своим этапом и останавливается после отчёта.
+
+Что запускает этап:
+
+| Этап | Задачи                                              |
+| ---- | --------------------------------------------------- |
+| 00   | `npx turbo run env:build`, `npm run verify`         |
+| 01a  | `npm run ui:build`                                  |
+| 01b  | `npm run storybook:build`                           |
+| 02   | `npm run storybook:test`                            |
+| 03   | `npm run app:build`                                 |
+| 04a  | `npm run build:test:unit`, `npm run build:test:e2e` |
+| 04b  | `npm run test:unit:app`, `npm run test:e2e:app`     |
 
 ### Переход к следующему этапу
 
@@ -114,23 +129,124 @@ npm run stage:check 01a
 
 ### Как работает Turbo
 
-Turbo запускает задачи внутри этапа. Он не управляет этапами.
+Turbo описывает независимые задачи. У каждой свой `dependsOn`.
 
-| Задача            | Что делает                      | Кэш                                  |
-| ----------------- | ------------------------------- | ------------------------------------ |
-| `build`           | собирает приложение и Storybook | да, `dist/**`, `storybook-static/**` |
-| `storybook:build` | собирает витрину                | да, `storybook-static/**`            |
-| `storybook:test`  | гоняет smoke-тесты Storybook    | да                                   |
-| `test:unit`       | unit-тесты                      | да, `coverage/**`                    |
-| `test:e2e`        | E2E-тесты                       | да                                   |
-| `lint`            | ESLint                          | нет                                  |
-| `typecheck`       | TypeScript                      | нет                                  |
-| `format:check`    | Prettier                        | нет                                  |
-| `dev`             | dev-серверы                     | нет                                  |
+| Задача            | Зависимости                             | Outputs                                   |
+| ----------------- | --------------------------------------- | ----------------------------------------- |
+| `//#env:build`    | `//#env:check`, `//#env:lint`           | `[]`, `cache: false`                      |
+| `tokens:build`    | `lint`, `typecheck`                     | `[]`                                      |
+| `ui:build`        | `lint`, `typecheck`, `tokens:build`     | `[]`                                      |
+| `storybook:build` | `lint`, `typecheck`, `ui:build`         | `storybook-static/**`                     |
+| `app:build`       | `lint`, `typecheck`, `knip`, `ui:build` | `dist/**`                                 |
+| `test:coverage`   | `lint`, `typecheck`                     | `coverage/**`                             |
+| `mutation`        | `lint`, `typecheck`                     | `reports/mutation/**`                     |
+| `build:test:unit` | `test:coverage`, `mutation`             | `[]`                                      |
+| `test:unit:app`   | `build:test:unit`                       | `reports/unit/**`                         |
+| `build:test:e2e`  | `lint`, `typecheck`                     | `[]`                                      |
+| `test:e2e:app`    | `app:build`, `build:test:e2e`           | `playwright-report/**`, `test-results/**` |
+| `storybook:test`  | `storybook:build`                       | `playwright-report/**`, `test-results/**` |
+| `lint`            | —                                       | `[]`                                      |
+| `typecheck`       | `transit`                               | `[]`                                      |
+| `knip`            | —                                       | `[]`                                      |
+| `format:check`    | —                                       | `[]`                                      |
+| `dev`             | —                                       | `cache: false`, `persistent: true`        |
 
-`npm run verify` запускает `lint`, `typecheck`, `format:check` и `build` через Turbo.
+`npm run verify` запускает `lint`, `typecheck`, `format:check`.
+`npm run build` запускает `app:build` и `storybook:build`.
+`npm run build:test:unit` запускает coverage и mutation.
+`npm run test:unit:app` прогоняет unit-тесты.
+`npm run build:test:e2e` проверяет E2E-тесты.
+`npm run test:e2e:app` прогоняет E2E-тесты.
+`npm run test` запускает unit и E2E.
+`ui:build` и `tokens:build` — JIT-проверки, поэтому их `outputs` пустые.
 
-Между этапами нет `dependsOn`: этапы запускает человек. Зависимости есть только внутри этапа.
+Задачи независимы: `app:build`, `ui:build` и `storybook:build` идут по своим графам.
+`outputs` — файлы, которые Turbo кладёт в кэш. Пустой `outputs` означает кэширование только логов.
+
+Между этапами нет `dependsOn`: этапы запускает человек.
+
+### Графы задач
+
+#### Окружение
+
+```text
+//#env:check --+
+               +--> //#env:build
+//#env:lint  --+
+```
+
+#### Токены и UI-кит
+
+```text
+lint ------+------------------+
+           |                  |
+typecheck -+--> tokens:build -+--> ui:build
+```
+
+#### Приложение
+
+```text
+lint ------+
+typecheck -+-------------------+
+knip ------+                   +--> app:build
+ui:build ----------------------+
+```
+
+#### Storybook
+
+```text
+lint ------+-------------------+
+typecheck -+                   +--> storybook:build --> storybook:test
+ui:build ----------------------+
+```
+
+#### Unit-тесты
+
+```text
+lint ------+
+typecheck -+--> test:coverage --+
+           |                     +--> build:test:unit --> test:unit:app
+           +--> mutation --------+
+```
+
+#### E2E-тесты
+
+```text
+lint ------+
+typecheck -+--> build:test:e2e --+
+                                 +--> test:e2e:app
+app:build -----------------------+
+```
+
+#### Служебные задачи
+
+```text
+typecheck --> transit --> ^transit
+
+lint          независимая
+knip          независимая
+format:check  независимая
+dev           persistent, cache: false
+```
+
+### Полный прогон
+
+Одна команда для человека или CI:
+
+```bash
+npx turbo run \
+  '//#env:build' \
+  '@repo/ui#ui:build' \
+  '@repo/web#app:build' \
+  '@repo/storybook#storybook:build' \
+  '@repo/storybook#storybook:test' \
+  '@repo/web#build:test:unit' \
+  '@repo/web#test:unit:app' \
+  '@repo/web#build:test:e2e' \
+  '@repo/web#test:e2e:app'
+```
+
+Команда запускает все задачи и их зависимости. Для агентов оставлены точечные команды этапов: каждая запускает только свою задачу. Полный прогон удобен человеку и CI.
 
 ## Как его переиспользовать
 
@@ -162,7 +278,7 @@ npm install
 
 1. Переименуй `name` в корневом `package.json`.
 2. Экспортируй `FIGMA_TOKEN` и `FIGMA_FILE_KEY` перед запуском opencode.
-3. Запусти `npm run env:check` и `npm run verify`.
+3. Запусти `npx turbo run env:build` и `npm run verify`.
 4. Выполни этап `/00-env` и заполни контракт проекта.
 5. Дальше иди по этапам.
 
@@ -172,14 +288,14 @@ npm install
 
 ### Пример 1. Добавить проверку в существующий этап
 
-Например, добавить `knip` в этап 04b.
+Например, добавить `npm audit` в этап 04b.
 
-1. Установи зависимость и скрипт в `apps/web/package.json`:
+1. Добавь скрипт в `apps/web/package.json`:
 
 ```json
 {
   "scripts": {
-    "knip": "knip"
+    "audit": "npm audit --audit-level=high"
   }
 }
 ```
@@ -189,8 +305,9 @@ npm install
 ```json
 {
   "tasks": {
-    "knip": {
-      "cache": false
+    "audit": {
+      "cache": false,
+      "outputs": []
     }
   }
 }
@@ -199,16 +316,16 @@ npm install
 3. Добавь шаг в `.opencode/command/04b-qa-run.md`:
 
 ```md
-3. Запусти `npx turbo run knip`.
+5. Запусти `npm run audit`.
 ```
 
 4. Разреши команду QA-агенту в `.opencode/agent/qa.md`:
 
 ```yaml
-'*knip*': allow
+'*audit*': allow
 ```
 
-5. Добавь гейт в `agent_report/quality-passport.md`.
+5. Добавь гейт в `prj_docs/quality-passport.md`.
 
 Отчёт и путь этапа менять не нужно: этап остаётся тем же.
 
@@ -224,8 +341,8 @@ npm install
   title: 'Деплой',
   owner: 'setup',
   command: '/05-deploy',
-  report: 'agent_report/05-deploy.md',
-  requires: ['agent_report/04b-qa-run.md'],
+  report: 'prj_docs/05-deploy.md',
+  requires: ['prj_docs/04b-qa-run.md'],
 }
 ```
 
@@ -239,7 +356,7 @@ agent: setup
 
 1. Запусти `npm run stage:check 05`.
 2. Запусти `npm run deploy`.
-3. Заполни `agent_report/05-deploy.md`.
+3. Заполни `prj_docs/05-deploy.md`.
 4. Остановись. Следующий этап запускает человек.
 ```
 
@@ -267,16 +384,16 @@ npm run stage:status
   title: 'Токены',
   owner: 'dev',
   command: '/01a-tokens',
-  report: 'agent_report/01a-tokens.md',
-  requires: ['agent_report/00-project-contract.md'],
+  report: 'prj_docs/01a-tokens.md',
+  requires: ['prj_docs/00-project-contract.md'],
 },
 {
   id: '01b',
   title: 'Компоненты',
   owner: 'dev',
   command: '/01b-components',
-  report: 'agent_report/01b-components.md',
-  requires: ['app_design/token-plan.md'],
+  report: 'prj_docs/01b-components.md',
+  requires: ['prj_design/token-plan.md'],
 }
 ```
 

@@ -11,6 +11,7 @@ permission:
     '*': ask
     '*stage:check*': allow
     '*stage:status*': allow
+    '*turbo run env:build*': allow
     '*env:check*': allow
     '*npm install*': allow
     '*npm run verify*': allow

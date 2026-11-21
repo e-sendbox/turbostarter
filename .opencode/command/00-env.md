@@ -10,10 +10,10 @@ agent: setup
 # Шаги
 
 1. Запусти `npm run stage:check 00`. Если проверка не прошла — остановись и покажи вывод.
-2. Запусти `npm run env:check`.
-3. Установи зависимости: `npm install`.
+2. Установи зависимости: `npm install`.
+3. Запусти `npx turbo run env:build`.
 4. Запусти `npm run verify`.
-5. Заполни `agent_report/00-project-contract.md`: стек, версии, команды, границы проекта.
-6. Заполни `agent_report/00-report.md`: что проверено, результат, отклонения.
-7. Обнови `agent_report/quality-passport.md`: список гейтов и их статус.
+5. Заполни `prj_docs/00-project-contract.md`: стек, версии, команды, границы проекта.
+6. Заполни `prj_docs/00-report.md`: что проверено, результат, отклонения.
+7. Обнови `prj_docs/quality-passport.md`: список гейтов и их статус.
 8. Остановись. Следующий этап запускает человек.

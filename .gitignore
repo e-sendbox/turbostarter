@@ -6,11 +6,13 @@ coverage/
 playwright-report/
 test-results/
 stats.html
+reports/
+.stryker-tmp/
 
 .env
 .env.local
 
-app_design/raw/*
-!app_design/raw/.gitkeep
+prj_design/raw/*
+!prj_design/raw/.gitkeep
 
 .DS_Store
