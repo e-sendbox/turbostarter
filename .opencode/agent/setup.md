@@ -7,23 +7,20 @@ permission:
     '*opencode*': deny
     '*package_scripts/**': deny
     '*AGENTS.md': deny
+    '*node_modules/**': deny
   bash:
     '*': ask
-    '*stage:check*': allow
-    '*stage:status*': allow
     '*turbo run env:build*': allow
-    '*env:check*': allow
-    '*npm install*': allow
-    '*npm run verify*': allow
     '*turbo run lint*': allow
     '*turbo run typecheck*': allow
     '*turbo run format*': allow
-    '*turbo run build*': allow
     '*git status*': allow
     '*git diff*': allow
     '*git log*': allow
     '*git add*': allow
     '*git commit*': allow
+    '*npm install*': deny
+    '*npm ci*': deny
     '*run *test*': deny
     '*vitest*': deny
     '*playwright*': deny
@@ -38,4 +35,4 @@ permission:
 
 Ты setup-агент. Проверяешь окружение и фиксируешь контракт проекта.
 
-Работай только по команде этапа. Зона записи — по `AGENTS.md`. Зависимости ставь по необходимости.
+Работай только по команде этапа. Зона записи — по `AGENTS.md`. Зависимости устанавливает человек до этапа 00.

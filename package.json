@@ -23,7 +23,7 @@
     "app:build": "turbo run @repo/web#app:build",
     "ui:build": "turbo run @repo/ui#ui:build",
     "tokens:build": "turbo run @repo/tokens#tokens:build",
-    "storybook": "npm run dev --workspace=@repo/storybook",
+    "storybook": "turbo run @repo/storybook#dev",
     "storybook:build": "turbo run @repo/storybook#storybook:build",
     "storybook:test": "turbo run @repo/storybook#storybook:test",
     "lint": "turbo run lint",
@@ -39,11 +39,8 @@
     "build:test:e2e": "turbo run @repo/web#build:test:e2e",
     "env:check": "node package_scripts/env-check.mjs",
     "env:lint": "eslint package_scripts",
-    "env:build": "node -e \"console.log('env build complete')\"",
-    "figma:check": "node package_scripts/figma-check.mjs",
-    "browsers:install": "playwright install chromium",
-    "stage:status": "node package_scripts/stage.mjs status",
-    "stage:check": "node package_scripts/stage.mjs check"
+    "env:browsers": "node package_scripts/browsers-ensure.mjs",
+    "env:build": "node -e \"console.log('env build complete')\""
   },
   "devDependencies": {
     "@repo/eslint-config": "*",

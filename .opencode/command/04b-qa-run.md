@@ -9,10 +9,9 @@ agent: qa
 
 # Шаги
 
-1. Запусти `npm run stage:check 04b`. Если проверка не прошла — остановись и покажи вывод.
+1. Проверь файлы предыдущего этапа: `prj_docs/04a-test-design.md` и `prj_docs/03-app.md`. Если чего-то нет — остановись и покажи, чего не хватает.
 2. Прочитай `prj_docs/04a-test-design.md` и `prj_docs/03-app.md`.
-3. Запусти `npm run test:unit:app`.
-4. Запусти `npm run test:e2e:app`. Если браузера нет — попроси человека выполнить `npm run browsers:install` и остановись.
-5. Зафиксируй дефекты в `prj_docs/04-defects.md`: шаги, ожидание, факт, severity.
-6. Заполни `prj_docs/04b-qa-run.md`: что прогнано, результаты, coverage, что осталось.
-7. Остановись.
+3. Запусти `npx turbo run @repo/web#test:unit:app @repo/web#test:e2e:app`.
+4. Зафиксируй дефекты в `prj_docs/04-defects.md`: шаги, ожидание, факт, severity.
+5. Заполни `prj_docs/04b-qa-run.md`: что прогнано, результаты, coverage, что осталось.
+6. Остановись.

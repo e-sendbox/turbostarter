@@ -1,7 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
 
 let failed = false;
 
@@ -25,28 +22,6 @@ if (git.status === 0) {
   console.log(`ok: ${git.stdout.trim()}`);
 } else {
   fail('git не найден');
-}
-
-if (process.argv.includes('--require-browsers')) {
-  const configured = process.env.PLAYWRIGHT_BROWSERS_PATH;
-
-  if (configured === '0') {
-    console.log('info: браузеры Playwright лежат в node_modules, проверка пропущена');
-  } else {
-    const base =
-      configured ||
-      (process.platform === 'win32'
-        ? join(process.env.LOCALAPPDATA ?? homedir(), 'ms-playwright')
-        : join(homedir(), '.cache', 'ms-playwright'));
-    const found =
-      existsSync(base) && readdirSync(base).some((entry) => entry.startsWith('chromium-'));
-
-    if (found) {
-      console.log(`ok: chromium найден в ${base}`);
-    } else {
-      fail('chromium не найден. Запусти: npm run browsers:install');
-    }
-  }
 }
 
 if (failed) {

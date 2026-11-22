@@ -21,4 +21,4 @@
 - Только Figma REST API.
 - `FIGMA_TOKEN` — переменная окружения.
 - `FIGMA_FILE_KEY` — переменная окружения.
-- Проверка: `npm run figma:check`.
+- Проверка: этап 01a проверяет `FIGMA_TOKEN` и `FIGMA_FILE_KEY`.

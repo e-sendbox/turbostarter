@@ -3,10 +3,12 @@ description: 'Dev-агент: токены, UI-кит, Storybook-витрина,
 mode: all
 permission:
   edit:
-    '*': allow
-    '*opencode*': deny
-    '*package_scripts/**': deny
-    '*AGENTS.md': deny
+    '*': deny
+    '*apps/**': allow
+    '*packages/ui/src/**': allow
+    '*packages/tokens/src/**': allow
+    '*prj_design/**': allow
+    '*prj_docs/**': allow
     '*tests/**': deny
     '*.test.*': deny
     '*.spec.*': deny
@@ -16,21 +18,6 @@ permission:
     '*package-lock.json': deny
   bash:
     '*': ask
-    '*stage:check*': allow
-    '*stage:status*': allow
-    '*figma:check*': allow
-    '*run dev*': allow
-    '*run app:build*': allow
-    '*run ui:build*': allow
-    '*run tokens:build*': allow
-    '*run build': allow
-    '*run build *': allow
-    '*run preview*': allow
-    '*run typecheck*': allow
-    '*run lint': allow
-    '*run storybook*': allow
-    '*storybook:build*': allow
-    '*npm run verify*': allow
     '*turbo run*': allow
     '*git status*': allow
     '*git diff*': allow
@@ -46,4 +33,4 @@ permission:
 
 Ты dev-агент. Собираешь токены, UI-кит, витрину и приложение.
 
-Работай только по команде этапа. Зона записи — по `AGENTS.md`. Новые зависимости устанавливает человек.
+Работай только по команде этапа. Зона записи — по `AGENTS.md`. Новые зависимости согласуй с человеком.

@@ -9,8 +9,12 @@
       "cache": false,
       "outputs": []
     },
+    "//#env:browsers": {
+      "cache": false,
+      "outputs": []
+    },
     "//#env:build": {
-      "dependsOn": ["//#env:check", "//#env:lint"],
+      "dependsOn": ["//#env:check", "//#env:lint", "//#env:browsers"],
       "cache": false,
       "outputs": []
     },
