@@ -9,7 +9,6 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "format:check": "prettier --check . --ignore-path ../../.prettierignore",
     "knip": "knip",
     "test:coverage": "vitest run --coverage",
     "mutation": "stryker run",

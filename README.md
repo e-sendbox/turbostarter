@@ -7,7 +7,7 @@
 ```text
 turbo-starter/
 ├─ .opencode/
-│  ├─ agent/          setup, dev, qa
+│  ├─ agent/          dev, qa
 │  └─ command/        команды этапов
 ├─ apps/
 │  ├─ web/            приложение на React + Vite
@@ -19,33 +19,32 @@ turbo-starter/
 │  └─ typescript-config/
 ├─ prj_design/        сырьё и планы из Figma
 ├─ prj_docs/          отчёты этапов
-├─ package_scripts/   окружение и браузер
 ├─ turbo.json
 └─ package.json
 ```
 
-Пакеты объявлены в `package.json` → `workspaces`. `package_scripts/` — автоматизация репозитория; в `packages/` только переиспользуемые пакеты и конфиги.
+Пакеты объявлены в `package.json` → `workspaces`. В `packages/` только переиспользуемые пакеты и конфиги.
 
 ## Требования
 
 - Node.js >= 22.12
 - npm 10.x (идёт вместе с Node.js)
 - git
+- Chromium для Playwright: `npx playwright install chromium` (для этапов 02 и 04)
 
 ## Быстрый старт
 
 ```bash
 npm install
-npx turbo run env:build
 npm run dev
 ```
 
 - приложение: http://localhost:5173
 - Storybook: http://localhost:6006
 
-`npm install` выполняет человек до этапа 00. Агент эту команду не запускает.
+`npm install` выполняет человек до этапа 01a. Агент эту команду не запускает.
 
-`env:build` проверяет Node и git, а также ставит Chromium для Playwright, если его нет.
+Перед этапами 02 и 04 один раз установи Chromium: `npx playwright install chromium`.
 
 Отдельные команды:
 
@@ -63,10 +62,10 @@ npm run verify
 
 Это алиасы для человека. Агенты вызывают Turbo-задачи напрямую по `AGENTS.md`.
 
-Перед E2E браузер уже стоит после этапа 00. Если он пропал, выполни:
+Перед E2E и Storybook-тестами браузер должен быть установлен. Если он пропал, выполни:
 
 ```bash
-npx turbo run env:browsers
+npx playwright install chromium
 ```
 
 Для Figma экспортируй переменные в терминале до запуска opencode:
@@ -83,15 +82,16 @@ opencode
 
 ### Этапы
 
-| id  | Этап          | Команда            | Отчёт                         |
-| --- | ------------- | ------------------ | ----------------------------- |
-| 00  | Окружение     | `/00-env`          | `prj_docs/00-report.md`       |
-| 01a | UI-кит        | `/01a-ui-kit`      | `prj_docs/01a-ui-toolkit.md`  |
-| 01b | Storybook     | `/01b-storybook`   | `prj_docs/01b-storybook.md`   |
-| 02  | QA Storybook  | `/02-qa-storybook` | `prj_docs/02-qa-storybook.md` |
-| 03  | Приложение    | `/03-app`          | `prj_docs/03-app.md`          |
-| 04a | Тест-дизайн   | `/04a-qa-prep`     | `prj_docs/04a-test-design.md` |
-| 04b | Прогон тестов | `/04b-qa-run`      | `prj_docs/04b-qa-run.md`      |
+| id  | Этап          | Команда            | Отчёт                      |
+| --- | ------------- | ------------------ | -------------------------- |
+| 01a | UI-кит        | `/01a-ui-kit`      | `prj_docs/prj_passport.md` |
+| 01b | Storybook     | `/01b-storybook`   | `prj_docs/prj_passport.md` |
+| 02  | QA Storybook  | `/02-qa-storybook` | `prj_docs/qa_passport.md`  |
+| 03  | Приложение    | `/03-app`          | `prj_docs/prj_passport.md` |
+| 04a | Тест-дизайн   | `/04a-qa-prep`     | `prj_docs/qa_passport.md`  |
+| 04b | Прогон тестов | `/04b-qa-run`      | `prj_docs/qa_passport.md`  |
+
+`prj_docs/prj_passport.md` создаёт 01a, если его нет. Дефекты пишутся в `prj_docs/<command>_bugs.md`.
 
 Команды запускаются в opencode. Команда работает только со своим этапом и останавливается после отчёта.
 
@@ -99,7 +99,6 @@ opencode
 
 | Этап | Задачи                                                                 |
 | ---- | ---------------------------------------------------------------------- |
-| 00   | `npx turbo run env:build`, `npx turbo run lint typecheck format:check` |
 | 01a  | `npx turbo run @repo/ui#ui:build`                                      |
 | 01b  | `npx turbo run @repo/storybook#storybook:build`                        |
 | 02   | `npx turbo run @repo/storybook#storybook:test`                         |
@@ -128,8 +127,6 @@ Turbo описывает независимые задачи. У каждой с
 
 | Задача            | Зависимости                                      | Outputs                                   |
 | ----------------- | ------------------------------------------------ | ----------------------------------------- |
-| `//#env:build`    | `//#env:check`, `//#env:lint`, `//#env:browsers` | `[]`, `cache: false`                      |
-| `//#env:browsers` | —                                                | `[]`, `cache: false`                      |
 | `tokens:build`    | `lint`, `typecheck`                              | `[]`                                      |
 | `ui:build`        | `lint`, `typecheck`, `tokens:build`              | `[]`                                      |
 | `storybook:build` | `lint`, `typecheck`, `ui:build`                  | `storybook-static/**`                     |
@@ -144,10 +141,9 @@ Turbo описывает независимые задачи. У каждой с
 | `lint`            | —                                                | `[]`                                      |
 | `typecheck`       | `transit`                                        | `[]`                                      |
 | `knip`            | —                                                | `[]`                                      |
-| `format:check`    | —                                                | `[]`                                      |
 | `dev`             | —                                                | `cache: false`, `persistent: true`        |
 
-`npm run verify` запускает `lint`, `typecheck`, `format:check`.
+`npm run verify` запускает `lint`, `typecheck`.
 `npm run build` запускает `app:build` и `storybook:build`.
 `npm run build:test:unit` запускает coverage и mutation.
 `npm run test:unit:app` прогоняет unit-тесты.
@@ -162,14 +158,6 @@ Turbo описывает независимые задачи. У каждой с
 Между этапами нет `dependsOn`: этапы запускает человек.
 
 ### Графы задач
-
-#### Окружение
-
-```text
-//#env:check ----+
-//#env:lint -----+
-//#env:browsers -+--> //#env:build
-```
 
 #### Токены и UI-кит
 
@@ -221,7 +209,6 @@ typecheck --> transit --> ^transit
 
 lint          независимая
 knip          независимая
-format:check  независимая
 dev           persistent, cache: false
 ```
 
@@ -231,7 +218,6 @@ dev           persistent, cache: false
 
 ```bash
 npx turbo run \
-  '//#env:build' \
   '@repo/ui#ui:build' \
   '@repo/web#app:build' \
   '@repo/storybook#storybook:build' \
@@ -274,10 +260,11 @@ npm install
 
 1. Переименуй `name` в корневом `package.json`.
 2. Выполни `npm install`.
-3. Экспортируй `FIGMA_TOKEN` и `FIGMA_FILE_KEY` перед запуском opencode.
-4. Запусти `npx turbo run env:build` и `npx turbo run lint typecheck format:check`.
-5. Выполни этап `/00-env` и заполни контракт проекта.
-6. Дальше иди по этапам.
+3. Для этапов 02 и 04 установи Chromium: `npx playwright install chromium`.
+4. Экспортируй `FIGMA_TOKEN` и `FIGMA_FILE_KEY` перед запуском opencode.
+5. Запусти `npx turbo run lint typecheck`.
+6. Выполни этап `/01a-ui-kit`. Он создаст `prj_docs/prj_passport.md`, если паспорта ещё нет.
+7. Дальше иди по этапам.
 
 Не складывай проекты разных клиентов в один репозиторий: у них разные Figma, стили, деплой и доступы. Общий шаблон хранит процесс, а не дизайн.
 
@@ -316,7 +303,7 @@ npm install
 5. Запусти `npx turbo run @repo/web#audit`.
 ```
 
-4. QA уже может запускать Turbo-задачи. Добавь гейт в `prj_docs/quality-passport.md`.
+4. QA уже может запускать Turbo-задачи. Добавь гейт в `prj_docs/qa_passport.md`.
 
 Отчёт и путь этапа менять не нужно: этап остаётся тем же.
 
@@ -324,17 +311,17 @@ npm install
 
 Например, этап `05-deploy`.
 
-1. Добавь строку этапа в таблицу `AGENTS.md` и в `prj_docs/README.md`.
+1. Добавь строку этапа в таблицу `AGENTS.md`.
 
 2. Создай `.opencode/command/05-deploy.md` с frontmatter:
 
 ```md
 ---
 description: Этап 05. Деплой
-agent: setup
+agent: dev
 ---
 
-1. Проверь файл предыдущего этапа: `prj_docs/04b-qa-run.md`. Если его нет — остановись.
+1. Проверь файл предыдущего этапа: `prj_docs/qa_passport.md`. Если его нет — остановись.
 2. Запусти `npx turbo run deploy`.
 3. Заполни `prj_docs/05-deploy.md`.
 4. Остановись. Следующий этап запускает человек.
@@ -342,25 +329,23 @@ agent: setup
 
 3. Добавь задачу `deploy` в `turbo.json` с `cache: false` и скрипт `deploy` в корневой `package.json`.
 
-4. Разреши setup-агенту `*turbo run deploy*`.
+4. Разреши dev-агенту `*turbo run deploy*`.
 
-5. Проверь, что команда этапа ссылается на отчёт `prj_docs/04b-qa-run.md`.
+5. Проверь, что команда этапа ссылается на `prj_docs/qa_passport.md`.
 
-Новый этап появится в цепочке. Команда проверит отчёт этапа 04b по списку.
+Новый этап появится в цепочке. Команда проверит `prj_docs/qa_passport.md`.
 
 ### Пример 3. Разделить этап на два
 
 Например, разделить 01a на токены и компоненты.
 
 1. Создай две команды в `.opencode/command/`:
-   - `/01a-tokens` — проверяет `prj_docs/00-project-contract.md`, пишет `prj_docs/01a-tokens.md`;
-   - `/01b-components` — проверяет `prj_docs/01a-tokens.md` и `prj_design/token-plan.md`, пишет `prj_docs/01b-components.md`.
+   - `/01a-tokens` — проверяет/создаёт `prj_docs/prj_passport.md`, фиксирует дефекты в `prj_docs/01a-tokens_bugs.md`;
+   - `/01b-components` — проверяет `prj_docs/prj_passport.md` и `prj_design/token-plan.md`.
 
-2. Добавь отчёты в таблицу `AGENTS.md` и `prj_docs/README.md`.
+2. Обнови команды следующих этапов: они должны читать `prj_docs/prj_passport.md` и новые артефакты.
 
-3. Обнови список проверяемых файлов в командах следующих этапов.
-
-4. Старые отчёты можно оставить как историю. Проверка новых этапов будет смотреть на новые пути.
+3. Старые отчёты можно оставить как историю. Проверка новых этапов будет смотреть на новые пути.
 
 ## Что сознательно не входит
 
@@ -373,7 +358,7 @@ agent: setup
 
 - `npm: command not found` — установи Node.js LTS, npm идёт вместе с ним.
 - Turbo не видит пакеты — проверь `workspaces` в корневом `package.json` и `name` в пакетах.
-- Playwright не находит браузер — выполни `npx turbo run env:browsers`.
+- Playwright не находит браузер — выполни `npx playwright install chromium`.
 - Нет отчёта — проверь файлы, перечисленные в команде этапа.
 - Storybook не видит stories — проверь пути в `apps/storybook/.storybook/main.ts`.
 - Тесты и сборки идут медленно — проект лежит на Windows-диске (`/mnt/c`). Для скорости перенеси его в Linux-раздел, например `~/projects`.

@@ -9,11 +9,11 @@ agent: qa
 
 # Шаги
 
-1. Проверь файлы предыдущего этапа: `prj_docs/01b-storybook.md` и `prj_design/story-plan.md`. Если чего-то нет — остановись и покажи, чего не хватает.
-2. Прочитай `prj_design/story-plan.md`, `prj_docs/01b-storybook.md` и `prj_docs/quality-passport.md`.
-3. Составь матрицу «компонент → сценарий → ожидание» в `prj_docs/02-test-matrix.md`.
+1. Проверь `prj_docs/prj_passport.md`. Если его нет — остановись и покажи, чего не хватает.
+2. Прочитай `prj_docs/prj_passport.md`, раздел Storybook: экраны, stories, где смотреть.
+3. Составь матрицу «компонент → сценарий → ожидание» в `prj_docs/qa_passport.md`.
 4. Покажи матрицу человеку. Дождись ответа.
 5. Запусти `npx turbo run @repo/storybook#storybook:test`.
-6. Зафиксируй дефекты в `prj_docs/02-defects.md`: шаги, ожидание, факт, severity.
-7. Заполни `prj_docs/02-qa-storybook.md`: что проверено, что упало, что осталось.
+6. Зафиксируй дефекты в `prj_docs/02-qa-storybook_bugs.md`: шаги, ожидание, факт, severity, статус.
+7. Обнови `prj_docs/qa_passport.md`: что проверено, что упало, что осталось, статус гейта `storybook:test`.
 8. Остановись. Следующий этап запускает человек.

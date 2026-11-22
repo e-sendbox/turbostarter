@@ -1,23 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "tasks": {
-    "//#env:check": {
-      "cache": false,
-      "outputs": []
-    },
-    "//#env:lint": {
-      "cache": false,
-      "outputs": []
-    },
-    "//#env:browsers": {
-      "cache": false,
-      "outputs": []
-    },
-    "//#env:build": {
-      "dependsOn": ["//#env:check", "//#env:lint", "//#env:browsers"],
-      "cache": false,
-      "outputs": []
-    },
     "lint": {
       "outputs": []
     },
@@ -74,9 +57,6 @@
     "test:e2e:app": {
       "dependsOn": ["app:build", "build:test:e2e"],
       "outputs": ["playwright-report/**", "test-results/**"]
-    },
-    "format:check": {
-      "outputs": []
     },
     "dev": {
       "cache": false,

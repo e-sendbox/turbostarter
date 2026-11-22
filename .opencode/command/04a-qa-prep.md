@@ -9,11 +9,12 @@ agent: qa
 
 # Шаги
 
-1. Проверь файл предыдущего этапа: `prj_docs/03-app.md`. Если его нет — остановись и покажи, чего не хватает.
-2. Прочитай `prj_docs/03-app.md`, `prj_docs/00-project-contract.md` и `prj_docs/quality-passport.md`.
-3. Составь unit- и E2E-чек-листы в `prj_docs/04a-test-design.md`.
+1. Проверь `prj_docs/prj_passport.md` и `prj_docs/qa_passport.md`. Если чего-то нет — остановись и покажи, чего не хватает.
+2. Прочитай `prj_docs/prj_passport.md` и `prj_docs/qa_passport.md`.
+3. Составь unit- и E2E-чек-листы в `prj_docs/qa_passport.md`.
 4. Подготовь тесты: unit — `apps/web/src/**/*.test.tsx`, E2E — `apps/web/tests/e2e/**`.
 5. Покажи чек-листы человеку. Дождись ответа.
 6. Запусти `npx turbo run @repo/web#build:test:unit @repo/web#build:test:e2e`.
-7. Дополни `prj_docs/04a-test-design.md` итогом: что покрыто, что нет, почему.
-8. Остановись. Следующий этап запускает человек.
+7. Обнови `prj_docs/qa_passport.md`: что покрыто, что нет, почему, статусы гейтов `build:test:unit` и `build:test:e2e`.
+8. Если есть дефекты, зафиксируй их в `prj_docs/04a-qa-prep_bugs.md`.
+9. Остановись. Следующий этап запускает человек.

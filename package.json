@@ -28,19 +28,14 @@
     "storybook:test": "turbo run @repo/storybook#storybook:test",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "format:check": "turbo run format:check",
-    "verify": "turbo run lint typecheck format:check",
+    "verify": "turbo run lint typecheck",
     "test": "turbo run @repo/web#test:unit:app @repo/web#test:e2e:app",
     "test:unit": "turbo run @repo/web#test:unit:app",
     "test:e2e": "turbo run @repo/web#test:e2e:app",
     "test:unit:app": "turbo run @repo/web#test:unit:app",
     "test:e2e:app": "turbo run @repo/web#test:e2e:app",
     "build:test:unit": "turbo run @repo/web#build:test:unit",
-    "build:test:e2e": "turbo run @repo/web#build:test:e2e",
-    "env:check": "node package_scripts/env-check.mjs",
-    "env:lint": "eslint package_scripts",
-    "env:browsers": "node package_scripts/browsers-ensure.mjs",
-    "env:build": "node -e \"console.log('env build complete')\""
+    "build:test:e2e": "turbo run @repo/web#build:test:e2e"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
