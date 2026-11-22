@@ -1,3 +1,6 @@
 {
-  "$schema": "https://opencode.ai/config.json"
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": [
+    ["@langfuse/opencode-observability-plugin@0.7.0", { "tags": ["repo:turbo-starter"] }]
+  ]
 }
