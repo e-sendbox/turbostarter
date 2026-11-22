@@ -8,7 +8,8 @@
 turbo-starter/
 ├─ .opencode/
 │  ├─ agent/          dev, qa
-│  └─ command/        команды этапов
+│  ├─ command/        команды этапов
+│  └─ skills/         методики (figma-rest-ui-kit)
 ├─ apps/
 │  ├─ web/            приложение на React + Vite
 │  └─ storybook/      витрина
@@ -128,8 +129,10 @@ Turbo описывает независимые задачи. У каждой с
 | Задача            | Зависимости                                      | Outputs                                   |
 | ----------------- | ------------------------------------------------ | ----------------------------------------- |
 | `tokens:build`    | `lint`, `typecheck`                              | `[]`                                      |
-| `ui:build`        | `lint`, `typecheck`, `tokens:build`              | `[]`                                      |
-| `storybook:build` | `lint`, `typecheck`, `ui:build`                  | `storybook-static/**`                     |
+| `ui:build`        | `lint`, `typecheck`, `css:check`, `exports:check` | `[]`                                     |
+| `css:check`       | —                                                | `[]`                                      |
+| `exports:check`   | —                                                | `[]`                                      |
+| `storybook:build` | `lint`, `typecheck`, `ui:build`, `tokens:build`  | `storybook-static/**`                     |
 | `app:build`       | `lint`, `typecheck`, `knip`, `ui:build`          | `dist/**`                                 |
 | `test:coverage`   | `lint`, `typecheck`                              | `coverage/**`                             |
 | `mutation`        | `lint`, `typecheck`                              | `reports/mutation/**`                     |
@@ -139,7 +142,7 @@ Turbo описывает независимые задачи. У каждой с
 | `test:e2e:app`    | `app:build`, `build:test:e2e`                    | `playwright-report/**`, `test-results/**` |
 | `storybook:test`  | `storybook:build`                                | `playwright-report/**`, `test-results/**` |
 | `lint`            | —                                                | `[]`                                      |
-| `typecheck`       | `transit`                                        | `[]`                                      |
+| `typecheck`       | —                                                | `[]`                                      |
 | `knip`            | —                                                | `[]`                                      |
 | `dev`             | —                                                | `cache: false`, `persistent: true`        |
 
@@ -151,6 +154,7 @@ Turbo описывает независимые задачи. У каждой с
 `npm run test:e2e:app` прогоняет E2E-тесты.
 `npm run test` запускает unit и E2E.
 `ui:build` и `tokens:build` — JIT-проверки, поэтому их `outputs` пустые.
+`css:check` не кэшируется: он читает CSS из `@repo/ui` и `@repo/tokens`.
 
 Задачи независимы: `app:build`, `ui:build` и `storybook:build` идут по своим графам.
 `outputs` — файлы, которые Turbo кладёт в кэш. Пустой `outputs` означает кэширование только логов.
@@ -162,9 +166,14 @@ Turbo описывает независимые задачи. У каждой с
 #### Токены и UI-кит
 
 ```text
-lint ------+------------------+
-           |                  |
-typecheck -+--> tokens:build -+--> ui:build
+lint ---------+
+typecheck ----+
+css:check ----+--> ui:build (gate)
+exports:check +
+
+lint ------+
+           +--> tokens:build
+typecheck -+
 ```
 
 #### Приложение
@@ -182,6 +191,7 @@ ui:build ----------------------+
 lint ------+-------------------+
 typecheck -+                   +--> storybook:build --> storybook:test
 ui:build ----------------------+
+tokens:build ------------------+
 ```
 
 #### Unit-тесты
@@ -205,9 +215,8 @@ app:build -----------------------+
 #### Служебные задачи
 
 ```text
-typecheck --> transit --> ^transit
-
 lint          независимая
+typecheck     независимая
 knip          независимая
 dev           persistent, cache: false
 ```

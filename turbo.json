@@ -5,13 +5,16 @@
       "outputs": []
     },
     "typecheck": {
-      "dependsOn": ["transit"],
       "outputs": []
     },
-    "transit": {
-      "dependsOn": ["^transit"]
-    },
     "knip": {
+      "outputs": []
+    },
+    "css:check": {
+      "cache": false,
+      "outputs": []
+    },
+    "exports:check": {
       "outputs": []
     },
     "tokens:build": {
@@ -19,11 +22,11 @@
       "outputs": []
     },
     "ui:build": {
-      "dependsOn": ["lint", "typecheck", "@repo/tokens#tokens:build"],
+      "dependsOn": ["lint", "typecheck", "css:check", "exports:check"],
       "outputs": []
     },
     "storybook:build": {
-      "dependsOn": ["lint", "typecheck", "@repo/ui#ui:build"],
+      "dependsOn": ["lint", "typecheck", "@repo/ui#ui:build", "@repo/tokens#tokens:build"],
       "outputs": ["storybook-static/**"]
     },
     "storybook:test": {

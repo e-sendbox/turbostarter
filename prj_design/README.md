@@ -6,11 +6,11 @@
 
 | Файл                | Что внутри                                                   |
 | ------------------- | ------------------------------------------------------------ |
-| `inventory.json`    | фреймы, тексты, стили, цвета, отступы, компоненты, состояния |
-| `token-plan.md`     | какие токены нужны и как они называются                      |
-| `asset-plan.md`     | какие изображения и шрифты нужны                             |
-| `component-plan.md` | список компонентов и их вариантов                            |
-| `story-plan.md`     | список историй: компоненты и экраны                          |
+| `inventory.json`    | фреймы, тексты, стили, компоненты, варианты, состояния, interactions, motion, responsive, content |
+| `token-plan.md`     | токены: цвета, типографика, отступы, motion/state/theme                                           |
+| `asset-plan.md`     | изображения, шрифты, видео/Lottie                                                                 |
+| `component-plan.md` | компоненты: варианты, состояния, props/events, динамика, a11y                                     |
+| `story-plan.md`     | stories: компоненты, экраны, состояния, play-интеракции, viewports, loading/error/empty            |
 | `raw/figma.json`    | сырой ответ Figma REST API                                   |
 | `raw/assets/`       | сырые ассеты из Figma                                        |
 

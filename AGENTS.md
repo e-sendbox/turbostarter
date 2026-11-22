@@ -15,7 +15,6 @@
 	- .opencode — пакет агентной разработки;
 	- apps — приложения проекта;
 	- packages — общие пакеты и конфиги;
-	- package_scripts — тела turbo-задач;
 	- node_modules — зависимости, создаётся через `npm install`;
 	- prj_design — Figma-артефакты и производные для вёрстки;
 	- prj_docs — отчёты (`prj_passport.md`, `qa_passport.md`, `<command>_bugs.md`).
@@ -27,10 +26,10 @@ agent: dev [разработка приложений и артефатов UI-�
 	permission: apps кроме тестов, packages, prj_design, prj_docs
 	doc_writer: prj_passport.md, <command>_bugs.md
 	command:
-		/01a-ui-kit [токены и компоненты]
-			skill: —
+		/01a-ui-kit [CSS-токены и компоненты]
+			skill: figma-rest-ui-kit
 			turbo-task: @repo/ui#ui:build
-		/01b-storybook [витрина экранов]
+		/01b-storybook [витрина и TS-токены]
 			skill: —
 			turbo-task: @repo/storybook#storybook:build
 		/03-app [экраны приложения]

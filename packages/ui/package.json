@@ -8,9 +8,11 @@
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
-    "ui:build": "tsc --noEmit",
+    "ui:build": "node -e \"console.log('ui:build gate: ok')\"",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "css:check": "node scripts/check-css.mjs",
+    "exports:check": "node scripts/check-exports.mjs"
   },
   "dependencies": {
     "@repo/tokens": "*"
