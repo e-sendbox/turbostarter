@@ -1,6 +1,4 @@
 body {
   margin: 0;
-  background: var(--color-bg);
-  color: var(--color-fg);
-  font-family: var(--font-sans);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }

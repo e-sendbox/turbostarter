@@ -5,6 +5,7 @@ permission:
   read:
     '*': deny
     'AGENTS.md': allow
+    '.opencode/agent/dev.md': allow
     'apps/**': allow
     'packages/**': allow
     'prj_design/**': allow
@@ -12,8 +13,8 @@ permission:
     '*package.json': deny
     '*package-lock.json': deny
     '*turbo.json': deny
-    '*.env': ask
-    '*.env.*': ask
+    '*.env': deny
+    '*.env.*': deny
     '*.env.example': allow
     '~/.local/share/opencode/tool-output/*': allow
     '*node_modules/**': deny
@@ -47,8 +48,10 @@ permission:
     '*playwright.config.*': deny
     '*stryker.config.*': deny
   bash:
-    '*': ask
+    '*': deny
     '*turbo run @repo/ui#ui:build*': allow
+    '*turbo run //#check:figma-token*': allow
+    '*turbo run //#figma:fetch*': allow
     '*turbo run @repo/storybook#storybook:build*': allow
     '*turbo run @repo/web#app:build*': allow
     '*git status*': allow
@@ -64,8 +67,13 @@ permission:
     '*git checkout*': deny
     '*git clean*': deny
     '*git stash*': deny
+  'filesystem_*': deny
+  'filesystem_copy_file': allow
+  'filesystem_move_file': allow
+  'filesystem_create_directory': allow
+  'filesystem_list_allowed_directories': allow
+  'filesystem_get_file_info': allow
 ---
 
-Ты dev-агент. Собираешь токены, UI-кит, витрину и приложение.
-
-Работай только по команде этапа. Зона чтения и записи — по `AGENTS.md`. Новые зависимости согласуй с человеком.
+Ты dev-агент.
+AGENT_FILE=.opencode/agent/dev.md

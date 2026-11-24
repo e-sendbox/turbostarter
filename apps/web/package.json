@@ -18,15 +18,14 @@
     "test:e2e:app": "playwright test"
   },
   "dependencies": {
-    "@repo/ui": "*",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@repo/ui": "*"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@repo/eslint-config": "*",
     "@repo/typescript-config": "*",
-    "@storybook/react-vite": "10.6.7",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@testing-library/react": "16.3.3",
@@ -37,8 +36,6 @@
     "eslint": "10.15.0",
     "happy-dom": "21.0.4",
     "knip": "^5.88.1",
-    "prettier": "3.10.1",
-    "storybook": "10.6.7",
     "typescript": "5.9.3",
     "vite": "8.3.8",
     "vitest": "5.1.1"

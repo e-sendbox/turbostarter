@@ -1,14 +1,26 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/**/*.stories.tsx", "src/**/*.test.{ts,tsx}", "tests/e2e/**/*.spec.ts"],
-  "project": ["src/**/*.{ts,tsx}", "tests/**/*.ts", "*.config.{js,ts}"],
-  "ignoreBinaries": ["vite", "eslint", "tsc", "prettier", "vitest", "playwright", "stryker"],
+  "entry": [
+    "src/**/*.test.{ts,tsx}",
+    "tests/e2e/**/*.spec.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "tests/**/*.ts",
+    "*.config.{js,ts}"
+  ],
+  "ignoreBinaries": [
+    "vite",
+    "eslint",
+    "tsc",
+    "vitest",
+    "playwright",
+    "stryker"
+  ],
   "ignoreDependencies": [
     "@repo/ui",
     "@repo/eslint-config",
     "@stryker-mutator/core",
-    "eslint",
-    "prettier",
-    "storybook"
+    "eslint"
   ]
 }

@@ -40,9 +40,6 @@ if (!existsSync(indexFile)) {
     if (!exported.has(name)) {
       problems.push(`src/${name}.tsx is not exported from src/index.ts`);
     }
-    if (!existsSync(join(srcDir, `${name}.stories.tsx`))) {
-      problems.push(`src/${name}.tsx has no ${name}.stories.tsx`);
-    }
   }
 }
 

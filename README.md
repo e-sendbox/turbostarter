@@ -1,6 +1,6 @@
 # turbo-starter
 
-Шаблон репозитория для одного проекта: приложение, UI-кит и Storybook. Процесс разбит на этапы. Каждый этап запускает человек, он же решает, когда переходить к следующему.
+Шаблон репозитория для одного проекта: среда, UI-кит, приложение и опциональная витрина Storybook. Процесс разбит на команды. Каждый шаг запускает человек, он же решает, когда переходить к следующему.
 
 ## Что внутри
 
@@ -12,9 +12,9 @@ turbo-starter/
 │  └─ skills/         методики (figma-rest-ui-kit)
 ├─ apps/
 │  ├─ web/            приложение на React + Vite
-│  └─ storybook/      витрина
+│  └─ storybook/      витрина (опционально)
 ├─ packages/
-│  ├─ ui/             компоненты и stories
+│  ├─ ui/             библиотека компонентов
 │  ├─ tokens/         токены из Figma
 │  ├─ eslint-config/  общий ESLint
 │  └─ typescript-config/
@@ -26,12 +26,30 @@ turbo-starter/
 
 Пакеты объявлены в `package.json` → `workspaces`. В `packages/` только переиспользуемые пакеты и конфиги.
 
+## Base
+
+Base — design-agnostic окружение. В него входят workspace, задачи, конфиги, пустые пакеты `tokens` и `ui`, нейтральный app shell и опциональный shell Storybook.
+
+Состав base ограничен инфраструктурой. Дизайн, компоненты, stories и экраны подключаются отдельными командами.
+
+Установка выполняется человеком:
+
+```bash
+git clone <repo>
+cd <repo>
+npm install
+```
+
+Для Figma экспортируй `FIGMA_TOKEN` перед запуском opencode. `FIGMA_FILE_KEY` передай в чат при запуске `/01a-ui-kit`.
+
+Проверки base и скрипт-инсталлятор добавляются позже. Сейчас базовая проверка — `npm run app:build`.
+
 ## Требования
 
 - Node.js >= 22.12
 - npm 10.x (идёт вместе с Node.js)
 - git
-- Chromium для Playwright: `npx playwright install chromium` (для этапов 02 и 04)
+- Chromium для Playwright: `npx playwright install chromium` (для этапов 08 и 04)
 
 ## Быстрый старт
 
@@ -45,7 +63,7 @@ npm run dev
 
 `npm install` выполняет человек до этапа 01a. Агент эту команду не запускает.
 
-Перед этапами 02 и 04 один раз установи Chromium: `npx playwright install chromium`.
+Перед этапами 08 и 04 один раз установи Chromium: `npx playwright install chromium`.
 
 Отдельные команды:
 
@@ -69,15 +87,20 @@ npm run verify
 npx playwright install chromium
 ```
 
-Для Figma экспортируй переменные в терминале до запуска opencode:
+Для Figma экспортируй `FIGMA_TOKEN` перед запуском opencode:
 
 ```bash
 export FIGMA_TOKEN=...
-export FIGMA_FILE_KEY=...
 opencode
 ```
 
-Этап 01a сам проверит переменные. Если их нет — агент остановится и попросит перезапустить opencode.
+`FIGMA_FILE_KEY` передай в чат вместе с командой:
+
+```text
+/01a-ui-kit FIGMA_FILE_KEY=...
+```
+
+01a проверит наличие `FIGMA_TOKEN` и запросит `FIGMA_FILE_KEY` при отсутствии.
 
 ## Как этим управлять
 
@@ -86,13 +109,13 @@ opencode
 | id  | Этап          | Команда            | Отчёт                      |
 | --- | ------------- | ------------------ | -------------------------- |
 | 01a | UI-кит        | `/01a-ui-kit`      | `prj_docs/prj_passport.md` |
-| 01b | Storybook     | `/01b-storybook`   | `prj_docs/prj_passport.md` |
-| 02  | QA Storybook  | `/02-qa-storybook` | `prj_docs/qa_passport.md`  |
+| 07  | Storybook (опционально) | `/07-storybook` | `prj_docs/prj_passport.md` |
+| 08  | QA Storybook (опционально) | `/08-qa-storybook` | `prj_docs/qa_passport.md` |
 | 03  | Приложение    | `/03-app`          | `prj_docs/prj_passport.md` |
 | 04a | Тест-дизайн   | `/04a-qa-prep`     | `prj_docs/qa_passport.md`  |
 | 04b | Прогон тестов | `/04b-qa-run`      | `prj_docs/qa_passport.md`  |
 
-`prj_docs/prj_passport.md` создаёт 01a, если его нет. Дефекты пишутся в `prj_docs/<command>_bugs.md`.
+`prj_docs/prj_passport.md` создаёт 01a, если его нет. 01a пишет только паспорт.
 
 Команды запускаются в opencode. Команда работает только со своим этапом и останавливается после отчёта.
 
@@ -100,9 +123,9 @@ opencode
 
 | Этап | Задачи                                                                 |
 | ---- | ---------------------------------------------------------------------- |
-| 01a  | `npx turbo run @repo/ui#ui:build`                                      |
-| 01b  | `npx turbo run @repo/storybook#storybook:build`                        |
-| 02   | `npx turbo run @repo/storybook#storybook:test`                         |
+| 01a  | `npx turbo run //#figma:fetch @repo/ui#ui:build`                       |
+| 07   | `npx turbo run @repo/storybook#storybook:build`                        |
+| 08   | `npx turbo run @repo/storybook#storybook:test`                         |
 | 03   | `npx turbo run @repo/web#app:build`                                    |
 | 04a  | `npx turbo run @repo/web#build:test:unit @repo/web#build:test:e2e`     |
 | 04b  | `npx turbo run @repo/web#test:unit:app @repo/web#test:e2e:app`         |
@@ -110,6 +133,8 @@ opencode
 ### Переход к следующему этапу
 
 Перед этапом проверь файлы, перечисленные в его команде. Если чего-то нет — выполни предыдущий этап.
+
+07 и 08 — опциональные команды витрины. Приложение 03 стартует после UI-кита и работает без Storybook.
 
 Переход к следующему этапу — это твой запуск следующей команды.
 
@@ -128,6 +153,7 @@ Turbo описывает независимые задачи. У каждой с
 
 | Задача            | Зависимости                                      | Outputs                                   |
 | ----------------- | ------------------------------------------------ | ----------------------------------------- |
+| `//#figma:fetch`  | —                                                | `[]`                                      |
 | `tokens:build`    | `lint`, `typecheck`                              | `[]`                                      |
 | `ui:build`        | `lint`, `typecheck`, `css:check`, `exports:check` | `[]`                                     |
 | `css:check`       | —                                                | `[]`                                      |
@@ -147,7 +173,7 @@ Turbo описывает независимые задачи. У каждой с
 | `dev`             | —                                                | `cache: false`, `persistent: true`        |
 
 `npm run verify` запускает `lint`, `typecheck`.
-`npm run build` запускает `app:build` и `storybook:build`.
+`npm run build` запускает `app:build`.
 `npm run build:test:unit` запускает coverage и mutation.
 `npm run test:unit:app` прогоняет unit-тесты.
 `npm run build:test:e2e` проверяет E2E-тесты.
@@ -155,6 +181,7 @@ Turbo описывает независимые задачи. У каждой с
 `npm run test` запускает unit и E2E.
 `ui:build` и `tokens:build` — JIT-проверки, поэтому их `outputs` пустые.
 `css:check` не кэшируется: он читает CSS из `@repo/ui` и `@repo/tokens`.
+`//#figma:fetch` не кэшируется: сохраняет raw Figma и ассеты.
 
 Задачи независимы: `app:build`, `ui:build` и `storybook:build` идут по своим графам.
 `outputs` — файлы, которые Turbo кладёт в кэш. Пустой `outputs` означает кэширование только логов.
@@ -237,7 +264,7 @@ npx turbo run \
   '@repo/web#test:e2e:app'
 ```
 
-Команда запускает все задачи и их зависимости. Для агентов оставлены точечные команды этапов: каждая запускает только свою задачу. Полный прогон удобен человеку и CI.
+Команда запускает все задачи и их зависимости. Storybook-задачи в этом списке опциональны. Для агентов оставлены точечные команды этапов: каждая запускает только свою задачу. Полный прогон удобен человеку и CI.
 
 ## Как его переиспользовать
 
@@ -269,9 +296,9 @@ npm install
 
 1. Переименуй `name` в корневом `package.json`.
 2. Выполни `npm install`.
-3. Для этапов 02 и 04 установи Chromium: `npx playwright install chromium`.
-4. Экспортируй `FIGMA_TOKEN` и `FIGMA_FILE_KEY` перед запуском opencode.
-5. Запусти `npx turbo run lint typecheck`.
+3. Для этапов 08 и 04 установи Chromium: `npx playwright install chromium`.
+4. Экспортируй `FIGMA_TOKEN` перед запуском opencode; `FIGMA_FILE_KEY` передай в чат при запуске `/01a-ui-kit`.
+5. Проверь base командой `npm run app:build`.
 6. Выполни этап `/01a-ui-kit`. Он создаст `prj_docs/prj_passport.md`, если паспорта ещё нет.
 7. Дальше иди по этапам.
 
@@ -350,7 +377,7 @@ agent: dev
 
 1. Создай две команды в `.opencode/command/`:
    - `/01a-tokens` — проверяет/создаёт `prj_docs/prj_passport.md`, фиксирует дефекты в `prj_docs/01a-tokens_bugs.md`;
-   - `/01b-components` — проверяет `prj_docs/prj_passport.md` и `prj_design/token-plan.md`.
+   - `/01c-components` — проверяет `prj_docs/prj_passport.md` и `prj_design/token-plan.md`.
 
 2. Обнови команды следующих этапов: они должны читать `prj_docs/prj_passport.md` и новые артефакты.
 
@@ -360,7 +387,7 @@ agent: dev
 
 - Публикация UI-кита в npm. Добавляй `tsup` и Changesets, когда появится внешний потребитель.
 - Деплой. Добавляется отдельным этапом, как в примере 2.
-- Визуальная регрессия. Добавляется в этап 02 или 04b.
+- Визуальная регрессия. Добавляется в этап 08 или 04b.
 - Генерация кода из Figma через MCP. Этап 01a работает через REST API.
 
 ## Частые проблемы

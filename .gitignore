@@ -15,4 +15,7 @@ reports/
 prj_design/raw/*
 !prj_design/raw/.gitkeep
 
+prj_design/backups/*
+!prj_design/backups/.gitkeep
+
 .DS_Store

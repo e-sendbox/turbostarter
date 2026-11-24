@@ -19,9 +19,11 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "build": "turbo run @repo/web#app:build @repo/storybook#storybook:build",
+    "build": "turbo run @repo/web#app:build",
     "app:build": "turbo run @repo/web#app:build",
     "ui:build": "turbo run @repo/ui#ui:build",
+    "check:figma-token": "node -e \"const t=process.env.FIGMA_TOKEN; console.log('FIGMA_TOKEN: '+(t?'set':'MISSING')); process.exit(t?0:1)\"",
+    "figma:fetch": "node turbo_scripts/figma-fetch.mjs",
     "tokens:build": "turbo run @repo/tokens#tokens:build",
     "storybook": "turbo run @repo/storybook#dev",
     "storybook:build": "turbo run @repo/storybook#storybook:build",

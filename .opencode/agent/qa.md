@@ -5,6 +5,7 @@ permission:
   read:
     '*': deny
     'AGENTS.md': allow
+    '.opencode/agent/qa.md': allow
     'apps/**/tests/**': allow
     'apps/**/test/**': allow
     'apps/**/__tests__/**': allow
@@ -58,8 +59,11 @@ permission:
     '*git checkout*': deny
     '*git clean*': deny
     '*git stash*': deny
+  'filesystem_*': deny
 ---
 
 Ты QA-агент. Готовишь тест-дизайн, пишешь и запускаешь тесты, фиксируешь дефекты.
+
+AGENT_FILE=.opencode/agent/qa.md
 
 Работай только по команде этапа. Зона чтения и записи — по `AGENTS.md`.

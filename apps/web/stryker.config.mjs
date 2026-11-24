@@ -3,7 +3,6 @@ export default {
   mutate: [
     'src/**/*.{ts,tsx}',
     '!src/**/*.test.{ts,tsx}',
-    '!src/**/*.stories.{ts,tsx}',
     '!src/main.tsx',
   ],
   reporters: ['clear-text', 'progress', 'html', 'json'],

@@ -1,5 +1,5 @@
 ---
-description: Этап 02. Тестирование Storybook
+description: Этап 08. Тестирование Storybook (опционально)
 agent: qa
 ---
 
@@ -14,6 +14,6 @@ agent: qa
 3. Составь матрицу «компонент → сценарий → ожидание» в `prj_docs/qa_passport.md`.
 4. Покажи матрицу человеку. Дождись ответа.
 5. Запусти `npx turbo run @repo/storybook#storybook:test`.
-6. Зафиксируй дефекты в `prj_docs/02-qa-storybook_bugs.md`: шаги, ожидание, факт, severity, статус.
+6. Зафиксируй дефекты в `prj_docs/08-qa-storybook_bugs.md`: шаги, ожидание, факт, severity, статус.
 7. Обнови `prj_docs/qa_passport.md`: что проверено, что упало, что осталось, статус гейта `storybook:test`.
 8. Остановись. Следующий этап запускает человек.

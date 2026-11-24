@@ -9,12 +9,27 @@
 | `inventory.json`    | фреймы, тексты, стили, компоненты, варианты, состояния, interactions, motion, responsive, content |
 | `token-plan.md`     | токены: цвета, типографика, отступы, motion/state/theme                                           |
 | `asset-plan.md`     | изображения, шрифты, видео/Lottie                                                                 |
-| `component-plan.md` | компоненты: варианты, состояния, props/events, динамика, a11y                                     |
-| `story-plan.md`     | stories: компоненты, экраны, состояния, play-интеракции, viewports, loading/error/empty            |
+| `component-plan.md` | компоненты: варианты, состояния, props/events, поведение, a11y                                    |
+| `asset-manifest.json` | source/target/localName для скопированных ассетов                                             |
 | `raw/figma.json`    | сырой ответ Figma REST API                                   |
 | `raw/assets/`       | сырые ассеты из Figma                                        |
 
-`raw/` не коммитится. Планы и `inventory.json` коммитятся.
+`raw/` не коммитится. Планы, `inventory.json` и `asset-manifest.json` коммитятся.
+
+## Шаблон плана
+
+```markdown
+## План
+
+Что входит в артефакт и как он устроен.
+
+## Открыто
+
+Вопросы к человеку.
+```
+
+> Пример, не инструкция:
+> Button: варианты, состояния, disabled, focus.
 
 ## Источник
 
