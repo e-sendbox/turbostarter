@@ -7,12 +7,13 @@ export default defineConfig({
     maxWorkers: 1,
     fileParallelism: false,
     environment: 'happy-dom',
+    setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/main.tsx'],
+      exclude: ['src/main.tsx', 'src/test/setup.ts'],
     },
   },
 });

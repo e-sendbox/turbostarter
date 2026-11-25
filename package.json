@@ -37,7 +37,8 @@
     "test:unit:app": "turbo run @repo/web#test:unit:app",
     "test:e2e:app": "turbo run @repo/web#test:e2e:app",
     "build:test:unit": "turbo run @repo/web#build:test:unit",
-    "build:test:e2e": "turbo run @repo/web#build:test:e2e"
+    "build:test:e2e": "turbo run @repo/web#build:test:e2e",
+    "base:check": "turbo run @repo/ui#ui:build @repo/web#app:build @repo/storybook#storybook:build"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",

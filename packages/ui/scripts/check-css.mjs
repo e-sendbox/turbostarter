@@ -12,6 +12,7 @@ const problems = [];
 const visited = new Set();
 const definitions = new Set();
 const uses = new Map();
+const externalImports = new Set(['tailwindcss', 'tw-animate-css', 'shadcn/tailwind.css']);
 
 function exportTarget(target) {
   if (typeof target === 'string') return target;
@@ -62,6 +63,8 @@ function collect(file) {
 
   for (const match of css.matchAll(/@import\s+(?:url\()?\s*['"]([^'"]+)['"]\s*\)?/g)) {
     const specifier = match[1];
+    if (externalImports.has(specifier)) continue;
+
     const target = resolveImport(specifier, file);
 
     if (!target) {

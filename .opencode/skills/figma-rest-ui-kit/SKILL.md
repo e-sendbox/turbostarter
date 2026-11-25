@@ -1,21 +1,22 @@
 ---
 name: figma-rest-ui-kit
-description: "Методика этапа 01a для Figma REST: чтение дерева, variants/states, interactions/transition, inventory, token-plan, component-plan, CSS/TS-токены и критерии качества. Используй при разборе raw Figma JSON, вариантов, состояний и поведения."
+description: "Методика этапа UI-кита (01a/1b) для Figma REST и site raw: чтение дерева/сырья, variants/states, interactions/transition, inventory, token-plan, component-plan, маппинг на shadcn/ui + Tailwind, CSS/TS-токены и критерии качества. Используй при разборе raw Figma/site JSON, вариантов, состояний и поведения."
 ---
 
-# Figma REST → UI kit: методика
+# UI kit: Figma/site raw → shadcn/ui
 
-Команда 01a задаёт шаги и гейты. Здесь — как читать Figma и принимать решения. Форма результата — `prj_design/README.md`.
+Команда UI-кита задаёт шаги и гейты. Здесь — как читать Figma/site raw и принимать решения. Форма результата — `prj_design/README.md`.
 
 ## Границы
 
-- Этап 01a: CSS/TS-токены, компоненты, планы.
-- Источник: Figma REST API.
+- Этап UI-кита (01a/1b): CSS/TS-токены, компоненты, планы.
+- Источник: Figma REST API или site raw.
 - Контракт: `prj_design/README.md`; отчёт: `prj_docs/prj_passport.md`.
 
 ## Чтение дерева
 
 - Двигайся от pages к frames, затем к components/component sets и instances.
+- Для site raw: pages → DOM/computed styles → CSS rules/variables; variants/states ищи в повторяемых структурах и CSS-правилах.
 - У узла смотри: `type`, `name`, `id`, layout, fills, strokes, effects, `cornerRadius`, `children`, `componentPropertyDefinitions`, `interactions`, `transition*`.
 - `COMPONENT_SET` — набор вариантов; `COMPONENT` — один вариант; `INSTANCE` — использование с overrides.
 - Styles (paint/text/effect) дают повторяемые значения. Raw values в узлах — источник, если style или variable не привязан.
@@ -50,6 +51,37 @@ description: "Методика этапа 01a для Figma REST: чтение д
 - Asset plan: исходный узел, формат, назначение, локальное имя.
 - Неопределённость формулируй как конкретный вопрос: чего не хватает, где это видно, что заблокировано.
 
+## shadcn/ui: адаптация
+
+- Base содержит shadcn-инфраструктуру в `packages/ui`, но не готовые компоненты. Тема в base — нейтральный fallback, а не дизайн-решение.
+- shadcn-компоненты — исходники, а не чёрный ящик: меняй `cva`-варианты, классы, CSS-переменные и `data-*`-стили.
+- Дизайн из Figma/site raw — источник истины; shadcn — каркас поведения и доступности.
+- Состояния не становятся отдельными компонентами. `hover`, `focus-visible`, `active`, `disabled`, `loading`, `selected` — это CSS-псевдоклассы и ARIA/`data-*`-атрибуты.
+- Сначала используй готовый shadcn-компонент и его варианты. Если анатомия дизайна сильно отличается — кастомизируй исходник или собери свой компонент на Base UI. shadcn — стартовая точка, не ограничение.
+
+Маппинг дизайна в план:
+
+| Дизайн | shadcn |
+| --- | --- |
+| компонент | базовый shadcn-компонент |
+| visual variant | `cva` variant |
+| size | `cva` size |
+| hover | `:hover` |
+| keyboard focus | `:focus-visible` |
+| click/pressed | `:active` |
+| disabled | `disabled` / `aria-disabled` |
+| loading | `data-loading` + Spinner/disabled |
+| selected/toggle | `aria-pressed` / `data-state` |
+| motion | transition duration/easing tokens |
+
+Правила:
+
+- Токены дизайна маппятся в CSS-переменные `packages/tokens` и в shadcn-переменные `packages/ui/src/styles.css`; компоненты используют только семантические классы.
+- Если у роли дизайна нет shadcn-аналога, добавляй свою переменную и `@theme`-маппинг.
+- Сырые цвета и px в компонентах запрещены; `design:check` должен проходить.
+- Состояние без подтверждения из raw — `unknown` и конкретный вопрос человеку.
+- Для сложных компонентов (Dialog, Select, Tabs, Tooltip, Checkbox, Switch) стилизуй `data-state`/`data-highlighted`/`data-disabled`/`aria-*`, которые даёт Base UI.
+
 ## Критерии качества
 
 - Каждый `var(--...)` имеет определение; каждая тема покрыта.
@@ -58,6 +90,9 @@ description: "Методика этапа 01a для Figma REST: чтение д
 - Поведение каждого публичного компонента описано.
 - Ассеты локальные; временные Figma URL остаются только в raw.
 - Поведение либо описано, либо помечено `unknown` с вопросом.
+- Все визуальные значения — через токены/shadcn-переменные; `design:check` проходит.
+- Компонент использует shadcn-базу или обоснован как custom на Base UI.
+- Состояния описаны как CSS/ARIA и проверены в Storybook.
 
 ## Источники
 

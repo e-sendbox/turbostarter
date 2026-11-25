@@ -27,12 +27,26 @@
     "exports:check": {
       "outputs": []
     },
+    "tailwind:check": {
+      "outputs": []
+    },
+    "design:check": {
+      "outputs": []
+    },
     "tokens:build": {
       "dependsOn": ["lint", "typecheck"],
       "outputs": []
     },
     "ui:build": {
-      "dependsOn": ["lint", "typecheck", "css:check", "exports:check"],
+      "dependsOn": [
+        "lint",
+        "typecheck",
+        "css:check",
+        "exports:check",
+        "tailwind:check",
+        "design:check",
+        "@repo/tokens#tokens:build"
+      ],
       "outputs": []
     },
     "storybook:build": {

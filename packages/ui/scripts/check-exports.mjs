@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -13,10 +13,18 @@ for (const [key, value] of Object.entries(uiPackage.exports ?? {})) {
   const targets = typeof value === 'string' ? [value] : Object.values(value);
   for (const target of targets) {
     if (typeof target !== 'string') continue;
+    if (target.includes('*')) continue;
     if (!existsSync(resolve(uiDir, target))) {
       problems.push(`exports["${key}"] points to missing ${target}`);
     }
   }
+}
+
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? walk(path) : [path];
+  });
 }
 
 const indexFile = join(srcDir, 'index.ts');
@@ -29,11 +37,21 @@ if (!existsSync(indexFile)) {
   for (const match of index.matchAll(
     /export\s+(?:type\s+)?(?:\{[^}]*\}|\*)\s+from\s+['"]\.\/([^'"]+)['"]/g,
   )) {
-    exported.add(match[1]);
+    exported.add(match[1].replace(/\.(tsx|ts)$/, ''));
   }
 
-  const components = readdirSync(srcDir)
-    .filter((file) => file.endsWith('.tsx') && !file.endsWith('.stories.tsx'))
+  const components = walk(srcDir)
+    .map((file) => relative(srcDir, file))
+    .filter(
+      (file) =>
+        file.endsWith('.tsx') &&
+        !file.endsWith('.stories.tsx') &&
+        !file.endsWith('.test.tsx') &&
+        !file.endsWith('.spec.tsx') &&
+        !file.startsWith('lib/') &&
+        !file.startsWith('hooks/') &&
+        !file.startsWith('icons/'),
+    )
     .map((file) => file.slice(0, -'.tsx'.length));
 
   for (const name of components) {

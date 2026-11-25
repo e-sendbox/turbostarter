@@ -14,11 +14,11 @@ turbo-starter/
 │  ├─ web/            приложение на React + Vite
 │  └─ storybook/      витрина (опционально)
 ├─ packages/
-│  ├─ ui/             библиотека компонентов
-│  ├─ tokens/         токены из Figma
+│  ├─ ui/             библиотека компонентов на shadcn/ui + Tailwind
+│  ├─ tokens/         токены из Figma/сайта
 │  ├─ eslint-config/  общий ESLint
 │  └─ typescript-config/
-├─ prj_design/        сырьё и планы из Figma
+├─ prj_design/        сырьё и планы из Figma/сайта
 ├─ prj_docs/          отчёты этапов
 ├─ turbo.json
 └─ package.json
@@ -28,7 +28,9 @@ turbo-starter/
 
 ## Base
 
-Base — design-agnostic окружение. В него входят workspace, задачи, конфиги, пустые пакеты `tokens` и `ui`, нейтральный app shell и опциональный shell Storybook.
+Base — design-agnostic окружение. В него входят workspace, задачи, конфиги, пакеты `tokens` и `ui` без дизайн-контента, нейтральный app shell и опциональный shell Storybook.
+
+`packages/ui` уже содержит инфраструктуру shadcn/ui: `components.json`, `cn()`, Tailwind v4, CSS-переменные и Base UI. Готовых компонентов нет: нейтральная тема — fallback, а компоненты добавляются командами UI-кита по мере необходимости.
 
 Состав base ограничен инфраструктурой. Дизайн, компоненты, stories и экраны подключаются отдельными командами.
 
@@ -42,7 +44,7 @@ npm install
 
 Для Figma экспортируй `FIGMA_TOKEN` перед запуском opencode. `FIGMA_FILE_KEY` передай в чат при запуске `/01a-ui-kit`.
 
-Проверки base и скрипт-инсталлятор добавляются позже. Сейчас базовая проверка — `npm run app:build`.
+Базовая проверка — `npm run base:check` (UI-кит, приложение и Storybook).
 
 ## Требования
 
@@ -68,6 +70,7 @@ npm run dev
 Отдельные команды:
 
 ```bash
+npm run base:check
 npm run app:build
 npm run ui:build
 npm run storybook:build
@@ -155,9 +158,11 @@ Turbo описывает независимые задачи. У каждой с
 | ----------------- | ------------------------------------------------ | ----------------------------------------- |
 | `//#figma:fetch`  | —                                                | `[]`                                      |
 | `tokens:build`    | `lint`, `typecheck`                              | `[]`                                      |
-| `ui:build`        | `lint`, `typecheck`, `css:check`, `exports:check` | `[]`                                     |
+| `ui:build`        | `lint`, `typecheck`, `css:check`, `exports:check`, `tailwind:check`, `design:check`, `@repo/tokens#tokens:build` | `[]` |
 | `css:check`       | —                                                | `[]`                                      |
 | `exports:check`   | —                                                | `[]`                                      |
+| `tailwind:check`  | —                                                | `[]`                                      |
+| `design:check`    | —                                                | `[]`                                      |
 | `storybook:build` | `lint`, `typecheck`, `ui:build`, `tokens:build`  | `storybook-static/**`                     |
 | `app:build`       | `lint`, `typecheck`, `knip`, `ui:build`          | `dist/**`                                 |
 | `test:coverage`   | `lint`, `typecheck`                              | `coverage/**`                             |
@@ -181,6 +186,8 @@ Turbo описывает независимые задачи. У каждой с
 `npm run test` запускает unit и E2E.
 `ui:build` и `tokens:build` — JIT-проверки, поэтому их `outputs` пустые.
 `css:check` не кэшируется: он читает CSS из `@repo/ui` и `@repo/tokens`.
+`tailwind:check` компилирует `packages/ui/src/styles.css`.
+`design:check` запрещает сырые цвета и px в компонентах UI-кита.
 `//#figma:fetch` не кэшируется: сохраняет raw Figma и ассеты.
 
 Задачи независимы: `app:build`, `ui:build` и `storybook:build` идут по своим графам.
@@ -193,14 +200,13 @@ Turbo описывает независимые задачи. У каждой с
 #### Токены и UI-кит
 
 ```text
-lint ---------+
-typecheck ----+
-css:check ----+--> ui:build (gate)
-exports:check +
-
-lint ------+
-           +--> tokens:build
-typecheck -+
+lint -----------+
+typecheck ------+
+css:check ------+
+exports:check --+--> ui:build (gate)
+tailwind:check -+
+design:check ---+
+tokens:build ---+
 ```
 
 #### Приложение
@@ -389,6 +395,7 @@ agent: dev
 - Деплой. Добавляется отдельным этапом, как в примере 2.
 - Визуальная регрессия. Добавляется в этап 08 или 04b.
 - Генерация кода из Figma через MCP. Этап 01a работает через REST API.
+- Полный набор shadcn-компонентов. Base содержит только инфраструктуру; компоненты добавляются точечно командой UI-кита.
 
 ## Частые проблемы
 
@@ -397,4 +404,6 @@ agent: dev
 - Playwright не находит браузер — выполни `npx playwright install chromium`.
 - Нет отчёта — проверь файлы, перечисленные в команде этапа.
 - Storybook не видит stories — проверь пути в `apps/storybook/.storybook/main.ts`.
+- shadcn CLI не видит `components.json` — запускай его из `packages/ui`.
+- Tailwind-классы не применяются — проверь `@tailwindcss/vite` в app/Storybook и импорт `@repo/ui/styles.css`.
 - Тесты и сборки идут медленно — проект лежит на Windows-диске (`/mnt/c`). Для скорости перенеси его в Linux-раздел, например `~/projects`.
