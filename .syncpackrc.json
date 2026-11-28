@@ -1,0 +1,46 @@
+{
+  "$schema": "./node_modules/syncpack/schema.json",
+  "versionGroups": [
+    {
+      "label": "Peer ranges are checked by npm",
+      "dependencyTypes": ["peer"],
+      "isIgnored": true
+    },
+    {
+      "label": "Local workspace packages",
+      "dependencies": ["@repo/**"],
+      "isIgnored": true
+    },
+    {
+      "label": "Storybook family",
+      "dependencies": ["storybook", "@storybook/**"],
+      "dependencyTypes": ["dev"]
+    },
+    {
+      "label": "Tailwind family",
+      "dependencies": ["tailwindcss", "@tailwindcss/**"],
+      "dependencyTypes": ["dev"]
+    },
+    {
+      "label": "React runtime",
+      "dependencies": ["react", "react-dom"],
+      "dependencyTypes": ["prod", "dev"]
+    },
+    {
+      "label": "React types",
+      "dependencies": ["@types/react", "@types/react-dom"],
+      "dependencyTypes": ["dev"],
+      "policy": "sameMinor"
+    },
+    {
+      "label": "Vitest family",
+      "dependencies": ["vitest", "@vitest/**"],
+      "dependencyTypes": ["dev"]
+    },
+    {
+      "label": "Stryker family",
+      "dependencies": ["@stryker-mutator/**"],
+      "dependencyTypes": ["dev"]
+    }
+  ]
+}

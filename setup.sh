@@ -18,7 +18,7 @@
 # =============================================================================
 
 ##################################################################
-# 1.1. Проверка предусловий: ОС Linux, node>= 22.13, npm 10.x, git
+# 1.1. Preflight: среда, предусловия, файловая система
 
 if [ "$(uname -s)" != "Linux" ]; then
 	printf 'Ошибка: требуется Linux.\n' >&2
@@ -32,19 +32,184 @@ for cmd in node npm git npx; do
 	fi
 done
 
+node_version="$(node --version 2>/dev/null || printf 'MISSING')"
+npm_version="$(npm --version 2>/dev/null || printf 'MISSING')"
+git_version="$(git --version 2>/dev/null || printf 'MISSING')"
+npx_version="$(npx --version 2>/dev/null || printf 'MISSING')"
+
 if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)'; then
-	printf 'Ошибка: нужен Node.js >= 22.13. Текущая версия: %s\n' "$(node --version)" >&2
+	printf 'Ошибка: нужен Node.js >= 22.13. Текущая версия: %s\n' "$node_version" >&2
 	exit 2
 fi
 
 npm_major="$(npm --version | cut -d. -f1)"
 if [ "$npm_major" -ne 10 ]; then
-	printf 'Ошибка: нужен npm 10.x. Текущая версия: %s\n' "$(npm --version)" >&2
+	printf 'Ошибка: нужен npm 10.x. Текущая версия: %s\n' "$npm_version" >&2
 	exit 2
 fi
 
+repo_root="$(pwd -P)"
+repo_real="$(realpath . 2>/dev/null || printf '%s' "$repo_root")"
+
+os_name="unknown"
+os_version="unknown"
+if [ -r /etc/os-release ]; then
+	os_name="$(. /etc/os-release 2>/dev/null && printf '%s' "${PRETTY_NAME:-unknown}")"
+	os_version="$(. /etc/os-release 2>/dev/null && printf '%s' "${VERSION_ID:-unknown}")"
+fi
+
+is_wsl=0
+if [ -n "${WSL_DISTRO_NAME:-}" ] || grep -qi microsoft /proc/version 2>/dev/null; then
+	is_wsl=1
+fi
+
+if [ "$is_wsl" -eq 1 ] && ! command -v findmnt >/dev/null 2>&1; then
+	printf 'Ошибка: для WSL нужен findmnt.\n' >&2
+	exit 2
+fi
+
+fs_type="unknown"
+fs_source="unknown"
+fs_target="unknown"
+if command -v findmnt >/dev/null 2>&1; then
+	fs_line="$(findmnt -no FSTYPE,SOURCE,TARGET -T "$repo_real" 2>/dev/null || true)"
+	if [ -n "$fs_line" ]; then
+		read -r fs_type fs_source fs_target <<< "$fs_line"
+	fi
+fi
+
+is_9p=0
+if [ "$fs_type" = "9p" ]; then
+	is_9p=1
+fi
+
+if [ "$is_wsl" -eq 1 ] && [ "$is_9p" -eq 1 ] && ! command -v rsync >/dev/null 2>&1; then
+	printf 'Ошибка: для WSL+9p нужен rsync.\n' >&2
+	exit 2
+fi
+
+if [ "$is_wsl" -eq 1 ] && [ "$is_9p" -eq 1 ] && ! command -v realpath >/dev/null 2>&1; then
+	printf 'Ошибка: для WSL+9p нужен realpath.\n' >&2
+	exit 2
+fi
+
+shell_path="${SHELL:-unknown}"
+shell_name="$(ps -p $$ -o comm= 2>/dev/null | tr -d ' ' || true)"
+shell_name="${shell_name:-unknown}"
+bash_version="${BASH_VERSION:-unknown}"
+home_free="$(df -h "$HOME" 2>/dev/null | tail -n 1 || true)"
+
+if [ "$is_wsl" -eq 1 ]; then
+	wsl_label="yes"
+else
+	wsl_label="no"
+fi
+if [ "$is_9p" -eq 1 ]; then
+	ninep_label="yes"
+else
+	ninep_label="no"
+fi
+
+printf '\nСреда:\n'
+printf '  ОС: %s (%s)\n' "$os_name" "$os_version"
+printf '  Kernel: %s\n' "$(uname -r)"
+printf '  Arch: %s\n' "$(uname -m)"
+printf '  WSL: %s\n' "$wsl_label"
+if [ -n "${WSL_DISTRO_NAME:-}" ]; then
+	printf '  WSL distro: %s\n' "$WSL_DISTRO_NAME"
+fi
+if [ -n "${WSL_INTEROP:-}" ]; then
+	printf '  WSL_INTEROP: %s\n' "$WSL_INTEROP"
+fi
+printf '  Shell: %s (%s, %s)\n' "$shell_path" "$shell_name" "$bash_version"
+printf '  Repo: %s\n' "$repo_real"
+printf '  FS: %s (%s -> %s)\n' "$fs_type" "$fs_source" "$fs_target"
+printf '  9p: %s\n' "$ninep_label"
+printf '  Node: %s\n' "$node_version"
+printf '  npm: %s\n' "$npm_version"
+printf '  git: %s\n' "$git_version"
+printf '  npx: %s\n' "$npx_version"
+printf '  Home free: %s\n' "$home_free"
+printf '  Инструменты:\n'
+for tool in rsync tar findmnt df realpath ps; do
+	if command -v "$tool" >/dev/null 2>&1; then
+		printf '    %s: %s\n' "$tool" "$(command -v "$tool")"
+	else
+		printf '    %s: MISSING\n' "$tool"
+	fi
+done
+
+if [ "$is_wsl" -eq 0 ] && [ "$is_9p" -eq 1 ]; then
+	printf 'Предупреждение: репозиторий на 9p вне WSL; адаптация не выполняется.\n' >&2
+fi
+
 ##################################################################
-# 1.2. Установка/доустановка npm-зависимостей
+# 1.2. WSL-адаптация: перенос репозитория на ext4
+
+if [ "$is_wsl" -eq 1 ] && [ "$is_9p" -eq 1 ]; then
+	if [ "${SETUP_RELOCATED:-}" = "1" ]; then
+		printf 'Ошибка: после переноса репозиторий всё ещё на 9p.\n' >&2
+		exit 2
+	fi
+
+	target="${TURBO_STARTER_EXT4_DIR:-$HOME/projects/$(basename "$repo_root")}"
+	target_real="$(realpath -m "$target" 2>/dev/null || printf '%s' "$target")"
+
+	if [ -e "$target_real" ]; then
+		printf 'Ошибка: target уже существует: %s\n' "$target_real" >&2
+		exit 2
+	fi
+
+	case "$target_real/" in
+		"$repo_real/"*)
+			printf 'Ошибка: target находится внутри исходного репозитория: %s\n' "$target_real" >&2
+			exit 2
+			;;
+	esac
+
+	printf 'WSL+9p: копирую репозиторий в %s...\n' "$target_real"
+	if ! mkdir -p "$(dirname "$target_real")"; then
+		printf 'Ошибка: не удалось создать каталог для target.\n' >&2
+		exit 2
+	fi
+
+	if ! rsync -a \
+		--exclude='node_modules' \
+		--exclude='.turbo' \
+		--exclude='dist' \
+		--exclude='storybook-static' \
+		--exclude='coverage' \
+		--exclude='reports' \
+		--exclude='test-results' \
+		--exclude='playwright-report' \
+		--exclude='.vite' \
+		--exclude='.cache' \
+		--exclude='.stryker-tmp' \
+		"$repo_real"/ "$target_real"/; then
+		printf 'Ошибка: rsync не смог скопировать репозиторий.\n' >&2
+		exit 2
+	fi
+
+	if [ ! -f "$target_real/package.json" ]; then
+		printf 'Ошибка: в target нет package.json.\n' >&2
+		exit 2
+	fi
+
+	printf 'Скопировано: %s\n' "$target_real"
+	printf 'Оригинал остался: %s\n' "$repo_real"
+	printf 'Setup перезапускается в новом каталоге.\n'
+	printf 'После завершения открой opencode в: %s\n' "$target_real"
+
+	cd "$target_real" || exit 2
+	SETUP_RELOCATED=1 exec bash ./setup.sh
+fi
+
+if [ "$is_wsl" -eq 1 ] && [ "$is_9p" -eq 0 ]; then
+	printf 'WSL: репозиторий не на 9p, адаптация не нужна.\n'
+fi
+
+##################################################################
+# 1.3. Установка/доустановка npm-зависимостей
 #	- npm CLI: turbo, vite, vitest, playwright CLI, stryker, knip, eslint, tsc, prettier,
 #	storybook, shadcn, tailwindcss, http-server.
 #	- Native-пакеты npm: @tailwindcss/oxide, @turbo/linux-64, rolldown, oxc, esbuild,
@@ -56,12 +221,12 @@ if ! npm install --no-audit --no-fund; then
 fi
 
 ##################################################################
-# 1.3. Установка инструментов
+# 1.4. Установка инструментов
 #   - chromium
 
 if ! npx playwright install chromium; then
-printf 'Ошибка: не удалось установить Chromium для Playwright.\n' >&2
-exit 4
+	printf 'Ошибка: не удалось установить Chromium для Playwright.\n' >&2
+	exit 4
 fi
 
 
@@ -82,7 +247,7 @@ fi
 # R1.2. Локальные CLI-бинарники
 #	- все проектные CLI должны быть в корневом node_modules/.bin
 
-direct_clis="turbo vite vitest playwright stryker knip eslint tsc prettier storybook shadcn tailwindcss http-server cn"
+direct_clis="turbo vite vitest playwright stryker knip eslint tsc prettier storybook shadcn tailwindcss http-server cn syncpack"
 
 for cli in $direct_clis; do
 	if [ ! -x "node_modules/.bin/$cli" ]; then
@@ -260,45 +425,45 @@ exit 5
 fi
 
 
+##################################################################
 # R2.2. Точные семейства версий
-#   - storybook + react-vite + addons
-#   - vitest + @vitest/coverage-v8
-#   - @stryker-mutator/core + vitest-runner
-#   - tailwindcss + @tailwindcss/cli + @tailwindcss/vite
-#
-# R2.3. Пары host/plugin
-#   - @tailwindcss/vite + vite
-#   - @storybook/react-vite + storybook + vite
-#   - @vitest/coverage-v8 + vitest
-#   - @stryker-mutator/vitest-runner + vitest
-#
-# R2.4. React/UI-стек
-#   - react + react-dom
-#   - @base-ui/react + lucide-react
-# =============================================================================
+
+if ! ./node_modules/.bin/syncpack lint; then
+	printf 'Ошибка: syncpack нашёл несогласованные версии.\n' >&2
+	exit 5
+fi
+
+##################################################################
+# R2.3. Совместимость direct-пакетов: типы, optional peers, engines
+
+if ! node turbo_scripts/setup-r2-3.mjs; then
+	printf 'Ошибка: direct-пакеты несовместимы.\n' >&2
+	exit 5
+fi
 
 
 
 # =============================================================================
 # R3. ВАЛИДАЦИЯ ПОДКЛЮЧЕНИЯ
 # =============================================================================
-# R3.1. TypeScript: imports, exports, aliases
-#   - npm run typecheck
-#
-# R3.2. Vite/React/CSS
-#   - npm run app:build
-#
-# R3.3. Storybook/Tailwind
-#   - npm run storybook:build
-#
-# R3.4. shadcn aliases и paths
-#   - npx shadcn info --json
-#
-# R3.5. UI-гейты
-#   - npm run tailwind:check
-#   - npm run css:check
-#   - npm run exports:check
-# =============================================================================
+
+##################################################################
+# R3.1. Общая сборка и подключение
+
+if ! npm run base:check; then
+	printf 'Ошибка: base:check не прошёл.\n' >&2
+	exit 5
+fi
+
+##################################################################
+# R3.2. shadcn aliases и paths
+
+if ! node turbo_scripts/setup-r3-shadcn.mjs; then
+	printf 'Ошибка: components.json содержит некорректные aliases или пути.\n' >&2
+	exit 5
+fi
+
+
 
 # =============================================================================
 # R4. ВАЛИДАЦИЯ КОРРЕКТНОСТИ КОНФИГУРАЦИИ
