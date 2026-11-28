@@ -9,18 +9,20 @@
     "tests/**/*.ts",
     "*.config.{js,ts}"
   ],
+  "typescript": true,
+  "eslint": true,
   "ignoreBinaries": [
     "vite",
     "eslint",
     "tsc",
     "vitest",
     "playwright",
-    "stryker"
+    "stryker",
+    "knip"
   ],
   "ignoreDependencies": [
     "@repo/ui",
     "@repo/eslint-config",
-    "@stryker-mutator/core",
-    "eslint"
+    "@stryker-mutator/core"
   ]
 }

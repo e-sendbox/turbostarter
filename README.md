@@ -48,7 +48,7 @@ npm install
 
 ## Требования
 
-- Node.js >= 22.12
+- Node.js >= 22.13
 - npm 10.x (идёт вместе с Node.js)
 - git
 - Chromium для Playwright: `npx playwright install chromium` (для этапов 08 и 04)
