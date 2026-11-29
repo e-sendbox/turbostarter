@@ -10,7 +10,8 @@
   "scripts": {
     "tokens:build": "tsc --noEmit",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "stylelint": "stylelint --config ../../stylelint.config.mjs \"src/**/*.css\""
   },
   "devDependencies": {
     "@repo/eslint-config": "*",

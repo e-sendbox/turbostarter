@@ -6,10 +6,10 @@
       "outputs": [],
       "passThroughEnv": ["FIGMA_TOKEN"]
     },
-    "//#figma:fetch": {
+    "//#figma:pull": {
       "cache": false,
       "outputs": [],
-      "passThroughEnv": ["FIGMA_TOKEN", "FIGMA_FILE_KEY", "FIGMA_NODE_ID"]
+      "passThroughEnv": ["FIGMA_TOKEN", "FIGMA_FILE_KEY", "FIGMA_NODE_ID", "FIGMA_FETCH_VARIABLES"]
     },
     "lint": {
       "outputs": []
@@ -20,37 +20,34 @@
     "knip": {
       "outputs": []
     },
-    "css:check": {
-      "cache": false,
+    "stylelint": {
       "outputs": []
     },
-    "exports:check": {
+    "publint": {
       "outputs": []
     },
     "tailwind:check": {
-      "outputs": []
-    },
-    "design:check": {
       "outputs": []
     },
     "tokens:build": {
       "dependsOn": ["lint", "typecheck"],
       "outputs": []
     },
-    "ui:build": {
+    "ui:check": {
       "dependsOn": [
         "lint",
         "typecheck",
-        "css:check",
-        "exports:check",
+        "stylelint",
+        "publint",
         "tailwind:check",
-        "design:check",
-        "@repo/tokens#tokens:build"
+        "knip",
+        "@repo/tokens#tokens:build",
+        "@repo/tokens#stylelint"
       ],
       "outputs": []
     },
     "storybook:build": {
-      "dependsOn": ["lint", "typecheck", "@repo/ui#ui:build", "@repo/tokens#tokens:build"],
+      "dependsOn": ["lint", "typecheck", "@repo/tokens#tokens:build"],
       "outputs": ["storybook-static/**"]
     },
     "storybook:test": {
@@ -58,7 +55,7 @@
       "outputs": ["playwright-report/**", "test-results/**"]
     },
     "app:build": {
-      "dependsOn": ["lint", "typecheck", "knip", "@repo/ui#ui:build"],
+      "dependsOn": ["lint", "typecheck", "knip"],
       "outputs": ["dist/**"]
     },
     "test:coverage": {

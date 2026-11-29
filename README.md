@@ -83,7 +83,7 @@ Base — окружение без дизайн-контента: workspace, з�
 
 `packages/ui` содержит инфраструктуру shadcn/ui: `components.json`, `cn()`, Tailwind v4, CSS-переменные и Base UI. Готовых компонентов и stories нет.
 
-Storybook всегда присутствует в workspace. Этапы `/07-storybook` и `/08-qa-storybook` опциональны: приложение работает без их запуска. При этом Storybook участвует в проверках `setup.sh` и `base:check`.
+Storybook всегда присутствует в workspace. Этапы `/07-storybook` и `/08-qa-storybook` опциональны: приложение работает без их запуска. При этом Storybook участвует в проверках `setup.sh`.
 
 ## Команды
 
@@ -91,9 +91,8 @@ Storybook всегда присутствует в workspace. Этапы `/07-st
 | --- | --- |
 | `./setup.sh` | Установка, проверки и Chromium |
 | `npm run dev` | Запускает приложение и Storybook |
-| `npm run base:check` | Собирает UI-кит, приложение и Storybook |
 | `npm run app:build` | Собирает приложение |
-| `npm run ui:build` | Проверяет UI-кит |
+| `npm run ui:check` | Проверяет UI-кит на этапе 01a |
 | `npm run storybook:build` | Собирает Storybook |
 | `npm run storybook:test` | Прогоняет тесты Storybook |
 | `npm run verify` | Запускает lint и typecheck |
@@ -120,9 +119,10 @@ Storybook всегда присутствует в workspace. Этапы `/07-st
 
 `turbo.json` — источник графа задач. Корневые npm-скрипты — алиасы для человека.
 
-- `app:build` зависит от `lint`, `typecheck`, `knip` и `@repo/ui#ui:build`.
-- `storybook:build` зависит от `lint`, `typecheck`, `@repo/ui#ui:build` и `@repo/tokens#tokens:build`.
-- `ui:build` запускает `lint`, `typecheck`, проверки CSS, экспортов, Tailwind и дизайна, а также `@repo/tokens#tokens:build`.
+- `//#check:figma-token` проверяет `FIGMA_TOKEN`; `//#figma:pull` загружает Figma по `FIGMA_FILE_KEY` и использует тот же токен. Обе задачи запускаются на этапе `/01a-ui-kit`.
+- `app:build` зависит от `lint`, `typecheck`, `knip`.
+- `storybook:build` зависит от `lint`, `typecheck`, `@repo/tokens#tokens:build`.
+- `ui:check` — гейт 01a: `lint`, `typecheck`, Stylelint, `publint`, `knip`, компиляция Tailwind и проверки токенов.
 - Тестовые задачи строятся вокруг `test:coverage`, `mutation`, `app:build` и `storybook:build`.
 
 `setup.sh` проверяет базу через workspace-скрипты, без Turbo. Полный граф и outputs смотри в `turbo.json`.

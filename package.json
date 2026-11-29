@@ -21,9 +21,9 @@
     "dev": "turbo run dev",
     "build": "turbo run @repo/web#app:build",
     "app:build": "turbo run @repo/web#app:build",
-    "ui:build": "turbo run @repo/ui#ui:build",
+    "ui:check": "turbo run @repo/ui#ui:check",
     "check:figma-token": "node -e \"const t=process.env.FIGMA_TOKEN; console.log('FIGMA_TOKEN: '+(t?'set':'MISSING')); process.exit(t?0:1)\"",
-    "figma:fetch": "node turbo_scripts/figma-fetch.mjs",
+    "figma:pull": "node turbo_scripts/figma-pull.mjs",
     "tokens:build": "turbo run @repo/tokens#tokens:build",
     "storybook": "turbo run @repo/storybook#dev",
     "storybook:build": "turbo run @repo/storybook#storybook:build",
@@ -37,14 +37,18 @@
     "test:unit:app": "turbo run @repo/web#test:unit:app",
     "test:e2e:app": "turbo run @repo/web#test:e2e:app",
     "build:test:unit": "turbo run @repo/web#build:test:unit",
-    "build:test:e2e": "turbo run @repo/web#build:test:e2e",
-    "base:check": "turbo run @repo/ui#ui:build @repo/web#app:build @repo/storybook#storybook:build"
+    "build:test:e2e": "turbo run @repo/web#build:test:e2e"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
     "eslint": "10.15.0",
+    "eslint-plugin-tailwindcss": "4.4.0",
+    "figma-api": "2.4.0",
     "knip": "5.88.1",
     "prettier": "3.10.1",
+    "publint": "0.3.25",
+    "stylelint": "18.1.0",
+    "stylelint-value-no-unknown-custom-properties": "6.1.1",
     "syncpack": "15.3.4",
     "turbo": "2.11.12",
     "typescript": "5.9.3"

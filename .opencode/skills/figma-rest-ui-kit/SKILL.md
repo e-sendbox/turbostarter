@@ -64,5 +64,5 @@ description: "Методика этапа 01a для Figma REST: чтение д
 - Идеи state→CSS/ARIA, inventory и правил токенов — southleft/skills-for-figma (MIT).
 - Типы узлов, `interactions` и `transition*` — Figma REST API docs.
 - `play` и критерии stories — Storybook docs.
-- Контракт `prj_design` и проверки `ui:build` — локальные для turbo-starter.
+- Контракт `prj_design` и проверки `ui:check` — локальные для turbo-starter.
 - OpenDesign / Figma MCP guide — общая рамка design-to-code; напрямую не используется.

@@ -49,9 +49,9 @@ permission:
     '*stryker.config.*': deny
   bash:
     '*': deny
-    '*turbo run @repo/ui#ui:build*': allow
+    '*turbo run @repo/ui#ui:check*': allow
     '*turbo run //#check:figma-token*': allow
-    '*turbo run //#figma:fetch*': allow
+    '*turbo run //#figma:pull*': allow
     '*turbo run @repo/storybook#storybook:build*': allow
     '*turbo run @repo/web#app:build*': allow
     '*git status*': allow

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "project": ["src/**/*.{ts,tsx}"],
+  "ignoreDependencies": [
+    "@base-ui/react",
+    "@date-fns/tz",
+    "@repo/eslint-config",
+    "@repo/tokens",
+    "@repo/typescript-config",
+    "@tailwindcss/cli",
+    "@types/react",
+    "@types/react-dom",
+    "class-variance-authority",
+    "date-fns",
+    "lucide-react",
+    "react",
+    "react-dom"
+  ],
+  "ignoreBinaries": ["eslint", "tsc", "stylelint", "publint", "knip", "tailwindcss"]
+}

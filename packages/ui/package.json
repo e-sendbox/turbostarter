@@ -12,13 +12,13 @@
     "./icons/*": "./src/icons/*.tsx"
   },
   "scripts": {
-    "ui:build": "node -e \"console.log('ui:build gate: ok')\"",
+    "ui:check": "node -e \"console.log('ui:check gate: ok')\"",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "css:check": "node scripts/check-css.mjs",
-    "exports:check": "node scripts/check-exports.mjs",
-    "tailwind:check": "node -e \"require('node:fs').mkdirSync('dist',{recursive:true})\" && tailwindcss -i ./src/styles.css -o ./dist/tailwind-check.css",
-    "design:check": "node scripts/check-design.mjs"
+    "stylelint": "stylelint --config ../../stylelint.config.mjs \"src/**/*.css\"",
+    "publint": "publint",
+    "knip": "knip",
+    "tailwind:check": "node -e \"require('node:fs').mkdirSync('dist',{recursive:true})\" && tailwindcss -i ./src/styles.css -o ./dist/tailwind-check.css"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

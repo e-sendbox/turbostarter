@@ -35,7 +35,7 @@ agent: dev [разработка приложений и артефатов UI-�
 	command:
 		/01a-ui-kit [UI-кит — чистая библиотека]
 			skill: figma-rest-ui-kit
-			turbo-task: //#figma:fetch, @repo/ui#ui:build
+			turbo-task: //#figma:pull, @repo/ui#ui:check
 		/07-storybook [Витрина, опционально]
 			skill: —
 			turbo-task: @repo/storybook#storybook:build

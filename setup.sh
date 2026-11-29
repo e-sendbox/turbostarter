@@ -752,7 +752,7 @@ if ! (cd apps/web && ../../node_modules/.bin/stryker run --dryRunOnly --allowEmp
 	exit 5
 fi
 
-if ! ./node_modules/.bin/eslint --print-config turbo_scripts/figma-fetch.mjs >/dev/null; then
+if ! ./node_modules/.bin/eslint --print-config turbo_scripts/figma-pull.mjs >/dev/null; then
 	printf 'Ошибка: ESLint не загрузил корневой конфиг.\n' >&2
 	exit 5
 fi
