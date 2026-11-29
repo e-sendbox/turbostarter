@@ -1,409 +1,159 @@
 # turbo-starter
 
-Шаблон репозитория для одного проекта: среда, UI-кит, приложение и опциональная витрина Storybook. Процесс разбит на команды. Каждый шаг запускает человек, он же решает, когда переходить к следующему.
+Шаблон одного проекта: design-agnostic base, UI-кит, приложение и Storybook. Этапы запускает человек; агент работает только в рамках своей команды.
 
-## Что внутри
+## Требования
 
-```text
-turbo-starter/
-├─ .opencode/
-│  ├─ agent/          dev, qa
-│  ├─ command/        команды этапов
-│  └─ skills/         методики (figma-rest-ui-kit)
-├─ apps/
-│  ├─ web/            приложение на React + Vite
-│  └─ storybook/      витрина (опционально)
-├─ packages/
-│  ├─ ui/             библиотека компонентов на shadcn/ui + Tailwind
-│  ├─ tokens/         токены из Figma/сайта
-│  ├─ eslint-config/  общий ESLint
-│  └─ typescript-config/
-├─ prj_design/        сырьё и планы из Figma/сайта
-├─ prj_docs/          отчёты этапов
-├─ turbo.json
-└─ package.json
-```
+- Linux или WSL2.
+- Node.js >= 22.13.
+- npm 10.x.
+- git.
 
-Пакеты объявлены в `package.json` → `workspaces`. В `packages/` только переиспользуемые пакеты и конфиги.
+Chromium для Playwright устанавливается через `setup.sh`. Ручная установка нужна только как fallback.
 
-## Base
-
-Base — design-agnostic окружение. В него входят workspace, задачи, конфиги, пакеты `tokens` и `ui` без дизайн-контента, нейтральный app shell и опциональный shell Storybook.
-
-`packages/ui` уже содержит инфраструктуру shadcn/ui: `components.json`, `cn()`, Tailwind v4, CSS-переменные и Base UI. Готовых компонентов нет: нейтральная тема — fallback, а компоненты добавляются командами UI-кита по мере необходимости.
-
-Состав base ограничен инфраструктурой. Дизайн, компоненты, stories и экраны подключаются отдельными командами.
-
-Установка выполняется человеком:
+## Установка
 
 ```bash
 git clone <repo>
 cd <repo>
-npm install
+./setup.sh
 ```
 
-Для Figma экспортируй `FIGMA_TOKEN` перед запуском opencode. `FIGMA_FILE_KEY` передай в чат при запуске `/01a-ui-kit`.
+`setup.sh` выполняет:
 
-Базовая проверка — `npm run base:check` (UI-кит, приложение и Storybook).
+- проверку Linux/WSL2, Node, npm, git и npx;
+- перенос репозитория с 9p (`/mnt/c`) на ext4, если это WSL;
+- `npm install`;
+- установку Chromium;
+- R1: целостность установки;
+- R2: совместимость версий;
+- R3: проверку конфигов;
+- R4: typecheck, сборку приложения и Storybook.
 
-## Требования
-
-- Node.js >= 22.13
-- npm 10.x (идёт вместе с Node.js)
-- git
-- Chromium для Playwright: `npx playwright install chromium` (для этапов 08 и 04)
+Скрипт запускает человек. Ошибка на любом шаге останавливает установку.
 
 ## Быстрый старт
 
 ```bash
-npm install
 npm run dev
 ```
 
 - приложение: http://localhost:5173
 - Storybook: http://localhost:6006
 
-`npm install` выполняет человек до этапа 01a. Агент эту команду не запускает.
-
-Перед этапами 08 и 04 один раз установи Chromium: `npx playwright install chromium`.
-
-Отдельные команды:
-
-```bash
-npm run base:check
-npm run app:build
-npm run ui:build
-npm run storybook:build
-npm run storybook:test
-npm run build:test:unit
-npm run test:unit:app
-npm run build:test:e2e
-npm run test:e2e:app
-npm run verify
-```
-
-Это алиасы для человека. Агенты вызывают Turbo-задачи напрямую по `AGENTS.md`.
-
-Перед E2E и Storybook-тестами браузер должен быть установлен. Если он пропал, выполни:
-
-```bash
-npx playwright install chromium
-```
-
-Для Figma экспортируй `FIGMA_TOKEN` перед запуском opencode:
+Для работы с Figma экспортируй токен до запуска opencode:
 
 ```bash
 export FIGMA_TOKEN=...
 opencode
 ```
 
-`FIGMA_FILE_KEY` передай в чат вместе с командой:
+`FIGMA_FILE_KEY` передай в чат при запуске `/01a-ui-kit`.
+
+## Структура
 
 ```text
-/01a-ui-kit FIGMA_FILE_KEY=...
+turbo-starter/
+├─ .opencode/
+│  ├─ agent/              dev, qa
+│  ├─ command/            команды этапов
+│  └─ skills/             access, figma-rest-ui-kit
+├─ apps/
+│  ├─ web/                приложение React + Vite
+│  └─ storybook/          витрина
+├─ packages/
+│  ├─ ui/                 shadcn/ui, Tailwind, Base UI
+│  ├─ tokens/             токены
+│  ├─ eslint-config/
+│  └─ typescript-config/
+├─ prj_design/            сырьё и планы
+├─ prj_docs/              отчёты этапов
+├─ turbo_scripts/         скрипты Turbo-задач
+├─ setup.sh
+├─ AGENTS.md
+├─ turbo.json
+└─ package.json
 ```
 
-01a проверит наличие `FIGMA_TOKEN` и запросит `FIGMA_FILE_KEY` при отсутствии.
-
-## Как этим управлять
-
-### Этапы
-
-| id  | Этап          | Команда            | Отчёт                      |
-| --- | ------------- | ------------------ | -------------------------- |
-| 01a | UI-кит        | `/01a-ui-kit`      | `prj_docs/prj_passport.md` |
-| 07  | Storybook (опционально) | `/07-storybook` | `prj_docs/prj_passport.md` |
-| 08  | QA Storybook (опционально) | `/08-qa-storybook` | `prj_docs/qa_passport.md` |
-| 03  | Приложение    | `/03-app`          | `prj_docs/prj_passport.md` |
-| 04a | Тест-дизайн   | `/04a-qa-prep`     | `prj_docs/qa_passport.md`  |
-| 04b | Прогон тестов | `/04b-qa-run`      | `prj_docs/qa_passport.md`  |
-
-`prj_docs/prj_passport.md` создаёт 01a, если его нет. 01a пишет только паспорт.
-
-Команды запускаются в opencode. Команда работает только со своим этапом и останавливается после отчёта.
-
-Что запускает этап:
-
-| Этап | Задачи                                                                 |
-| ---- | ---------------------------------------------------------------------- |
-| 01a  | `npx turbo run //#figma:fetch @repo/ui#ui:build`                       |
-| 07   | `npx turbo run @repo/storybook#storybook:build`                        |
-| 08   | `npx turbo run @repo/storybook#storybook:test`                         |
-| 03   | `npx turbo run @repo/web#app:build`                                    |
-| 04a  | `npx turbo run @repo/web#build:test:unit @repo/web#build:test:e2e`     |
-| 04b  | `npx turbo run @repo/web#test:unit:app @repo/web#test:e2e:app`         |
-
-### Переход к следующему этапу
-
-Перед этапом проверь файлы, перечисленные в его команде. Если чего-то нет — выполни предыдущий этап.
-
-07 и 08 — опциональные команды витрины. Приложение 03 стартует после UI-кита и работает без Storybook.
-
-Переход к следующему этапу — это твой запуск следующей команды.
-
-Отчёт — живой документ. Его можно дополнять и править после просмотра. Отчёты лежат в `prj_docs`.
-
-### Защита от лишней работы агента
-
-- Команда этапа перечисляет файлы для проверки.
-- Одна команда — один этап.
-- Отчёт пишется по фиксированному пути.
-- Следующий этап запускает человек.
-
-### Как работает Turbo
-
-Turbo описывает независимые задачи. У каждой свой `dependsOn`.
-
-| Задача            | Зависимости                                      | Outputs                                   |
-| ----------------- | ------------------------------------------------ | ----------------------------------------- |
-| `//#figma:fetch`  | —                                                | `[]`                                      |
-| `tokens:build`    | `lint`, `typecheck`                              | `[]`                                      |
-| `ui:build`        | `lint`, `typecheck`, `css:check`, `exports:check`, `tailwind:check`, `design:check`, `@repo/tokens#tokens:build` | `[]` |
-| `css:check`       | —                                                | `[]`                                      |
-| `exports:check`   | —                                                | `[]`                                      |
-| `tailwind:check`  | —                                                | `[]`                                      |
-| `design:check`    | —                                                | `[]`                                      |
-| `storybook:build` | `lint`, `typecheck`, `ui:build`, `tokens:build`  | `storybook-static/**`                     |
-| `app:build`       | `lint`, `typecheck`, `knip`, `ui:build`          | `dist/**`                                 |
-| `test:coverage`   | `lint`, `typecheck`                              | `coverage/**`                             |
-| `mutation`        | `lint`, `typecheck`                              | `reports/mutation/**`                     |
-| `build:test:unit` | `test:coverage`, `mutation`                      | `[]`                                      |
-| `test:unit:app`   | `build:test:unit`                                | `reports/unit/**`                         |
-| `build:test:e2e`  | `lint`, `typecheck`                              | `[]`                                      |
-| `test:e2e:app`    | `app:build`, `build:test:e2e`                    | `playwright-report/**`, `test-results/**` |
-| `storybook:test`  | `storybook:build`                                | `playwright-report/**`, `test-results/**` |
-| `lint`            | —                                                | `[]`                                      |
-| `typecheck`       | —                                                | `[]`                                      |
-| `knip`            | —                                                | `[]`                                      |
-| `dev`             | —                                                | `cache: false`, `persistent: true`        |
-
-`npm run verify` запускает `lint`, `typecheck`.
-`npm run build` запускает `app:build`.
-`npm run build:test:unit` запускает coverage и mutation.
-`npm run test:unit:app` прогоняет unit-тесты.
-`npm run build:test:e2e` проверяет E2E-тесты.
-`npm run test:e2e:app` прогоняет E2E-тесты.
-`npm run test` запускает unit и E2E.
-`ui:build` и `tokens:build` — JIT-проверки, поэтому их `outputs` пустые.
-`css:check` не кэшируется: он читает CSS из `@repo/ui` и `@repo/tokens`.
-`tailwind:check` компилирует `packages/ui/src/styles.css`.
-`design:check` запрещает сырые цвета и px в компонентах UI-кита.
-`//#figma:fetch` не кэшируется: сохраняет raw Figma и ассеты.
-
-Задачи независимы: `app:build`, `ui:build` и `storybook:build` идут по своим графам.
-`outputs` — файлы, которые Turbo кладёт в кэш. Пустой `outputs` означает кэширование только логов.
-
-Между этапами нет `dependsOn`: этапы запускает человек.
-
-### Графы задач
-
-#### Токены и UI-кит
-
-```text
-lint -----------+
-typecheck ------+
-css:check ------+
-exports:check --+--> ui:build (gate)
-tailwind:check -+
-design:check ---+
-tokens:build ---+
-```
-
-#### Приложение
-
-```text
-lint ------+
-typecheck -+-------------------+
-knip ------+                   +--> app:build
-ui:build ----------------------+
-```
+Пакеты объявлены в `package.json` → `workspaces`. В `packages/` лежат переиспользуемые пакеты и конфиги.
 
-#### Storybook
+## Base
 
-```text
-lint ------+-------------------+
-typecheck -+                   +--> storybook:build --> storybook:test
-ui:build ----------------------+
-tokens:build ------------------+
-```
+Base — окружение без дизайн-контента: workspace, задачи, конфиги, пакеты `tokens` и `ui`, нейтральный app shell и Storybook.
 
-#### Unit-тесты
+`packages/ui` содержит инфраструктуру shadcn/ui: `components.json`, `cn()`, Tailwind v4, CSS-переменные и Base UI. Готовых компонентов и stories нет.
 
-```text
-lint ------+
-typecheck -+--> test:coverage --+
-           |                     +--> build:test:unit --> test:unit:app
-           +--> mutation --------+
-```
-
-#### E2E-тесты
-
-```text
-lint ------+
-typecheck -+--> build:test:e2e --+
-                                 +--> test:e2e:app
-app:build -----------------------+
-```
-
-#### Служебные задачи
-
-```text
-lint          независимая
-typecheck     независимая
-knip          независимая
-dev           persistent, cache: false
-```
+Storybook всегда присутствует в workspace. Этапы `/07-storybook` и `/08-qa-storybook` опциональны: приложение работает без их запуска. При этом Storybook участвует в проверках `setup.sh` и `base:check`.
 
-### Полный прогон
+## Команды
 
-Одна команда для человека или CI:
+| Команда | Что делает |
+| --- | --- |
+| `./setup.sh` | Установка, проверки и Chromium |
+| `npm run dev` | Запускает приложение и Storybook |
+| `npm run base:check` | Собирает UI-кит, приложение и Storybook |
+| `npm run app:build` | Собирает приложение |
+| `npm run ui:build` | Проверяет UI-кит |
+| `npm run storybook:build` | Собирает Storybook |
+| `npm run storybook:test` | Прогоняет тесты Storybook |
+| `npm run verify` | Запускает lint и typecheck |
+| `npm run test` | Запускает unit и E2E |
 
-```bash
-npx turbo run \
-  '@repo/ui#ui:build' \
-  '@repo/web#app:build' \
-  '@repo/storybook#storybook:build' \
-  '@repo/storybook#storybook:test' \
-  '@repo/web#build:test:unit' \
-  '@repo/web#test:unit:app' \
-  '@repo/web#build:test:e2e' \
-  '@repo/web#test:e2e:app'
-```
+Алиасы в `package.json` предназначены для человека. Агенты запускают Turbo-задачи напрямую по `AGENTS.md`.
 
-Команда запускает все задачи и их зависимости. Storybook-задачи в этом списке опциональны. Для агентов оставлены точечные команды этапов: каждая запускает только свою задачу. Полный прогон удобен человеку и CI.
+## Этапы
 
-## Как его переиспользовать
+| Этап | Команда | Отчёт |
+| --- | --- | --- |
+| 01a UI-кит | `/01a-ui-kit` | `prj_docs/prj_passport.md` |
+| 07 Storybook | `/07-storybook` | `prj_docs/prj_passport.md` |
+| 08 QA Storybook | `/08-qa-storybook` | `prj_docs/qa_passport.md` |
+| 03 Приложение | `/03-app` | `prj_docs/prj_passport.md` |
+| 04a Тест-дизайн | `/04a-qa-prep` | `prj_docs/qa_passport.md` |
+| 04b Прогон тестов | `/04b-qa-run` | `prj_docs/qa_passport.md` |
 
-Шаблон рассчитан на один проект. Для нового клиента создаётся новый репозиторий, а не новая папка в старом.
+07 и 08 необязательны. Остальные этапы идут по порядку. Команда этапа работает только со своей зоной и завершается отчётом.
 
-### Вариант 1. GitHub Template
+Детали этапов лежат в `.opencode/command/`. Схема агентов и задач — в `AGENTS.md`.
 
-1. Запушь `turbo-starter` в GitHub.
-2. Открой репозиторий → Settings → Template repository.
-3. Для нового проекта нажми «Use this template» → Create a new repository.
+## Turbo
 
-### Вариант 2. create-turbo
+`turbo.json` — источник графа задач. Корневые npm-скрипты — алиасы для человека.
 
-```bash
-npx create-turbo@latest -e https://github.com/<ты>/turbo-starter clinic-dental
-```
+- `app:build` зависит от `lint`, `typecheck`, `knip` и `@repo/ui#ui:build`.
+- `storybook:build` зависит от `lint`, `typecheck`, `@repo/ui#ui:build` и `@repo/tokens#tokens:build`.
+- `ui:build` запускает `lint`, `typecheck`, проверки CSS, экспортов, Tailwind и дизайна, а также `@repo/tokens#tokens:build`.
+- Тестовые задачи строятся вокруг `test:coverage`, `mutation`, `app:build` и `storybook:build`.
 
-### Вариант 3. Копирование
+`setup.sh` проверяет базу через workspace-скрипты, без Turbo. Полный граф и outputs смотри в `turbo.json`.
 
-```bash
-cp -r turbo-starter clinic-dental
-cd clinic-dental
-rm -rf .git
-git init
-npm install
-```
+## Расширение
 
-### Чек-лист нового проекта
+Новая проверка: добавь скрипт в пакет, задачу в `turbo.json` и шаг в команду этапа.
 
-1. Переименуй `name` в корневом `package.json`.
-2. Выполни `npm install`.
-3. Для этапов 08 и 04 установи Chromium: `npx playwright install chromium`.
-4. Экспортируй `FIGMA_TOKEN` перед запуском opencode; `FIGMA_FILE_KEY` передай в чат при запуске `/01a-ui-kit`.
-5. Проверь base командой `npm run app:build`.
-6. Выполни этап `/01a-ui-kit`. Он создаст `prj_docs/prj_passport.md`, если паспорта ещё нет.
-7. Дальше иди по этапам.
+Новый этап: добавь команду в `.opencode/command/`, задачу в `turbo.json`, скрипт в `package.json` и разрешение агенту. Обнови схему в `AGENTS.md`.
 
-Не складывай проекты разных клиентов в один репозиторий: у них разные Figma, стили, деплой и доступы. Общий шаблон хранит процесс, а не дизайн.
+Один репозиторий — один проект. Не складывай проекты разных клиентов в один workspace.
 
-## Как донастраивать отдельные этапы
+## Переиспользование
 
-### Пример 1. Добавить проверку в существующий этап
+- GitHub Template: включи Template repository и создай новый репозиторий.
+- Копирование: скопируй репозиторий, удали `.git`, выполни `git init` и `./setup.sh`.
+- После создания проекта переименуй `name` в корневом `package.json`.
 
-Например, добавить `npm audit` в этап 04b.
+## Что не входит
 
-1. Добавь скрипт в `apps/web/package.json`:
-
-```json
-{
-  "scripts": {
-    "audit": "npm audit --audit-level=high"
-  }
-}
-```
-
-2. Добавь задачу в `turbo.json`:
-
-```json
-{
-  "tasks": {
-    "audit": {
-      "cache": false,
-      "outputs": []
-    }
-  }
-}
-```
-
-3. Добавь шаг в `.opencode/command/04b-qa-run.md`:
-
-```md
-5. Запусти `npx turbo run @repo/web#audit`.
-```
-
-4. QA уже может запускать Turbo-задачи. Добавь гейт в `prj_docs/qa_passport.md`.
-
-Отчёт и путь этапа менять не нужно: этап остаётся тем же.
-
-### Пример 2. Добавить новый этап
-
-Например, этап `05-deploy`.
-
-1. Добавь строку этапа в таблицу `AGENTS.md`.
-
-2. Создай `.opencode/command/05-deploy.md` с frontmatter:
-
-```md
----
-description: Этап 05. Деплой
-agent: dev
----
-
-1. Проверь файл предыдущего этапа: `prj_docs/qa_passport.md`. Если его нет — остановись.
-2. Запусти `npx turbo run deploy`.
-3. Заполни `prj_docs/05-deploy.md`.
-4. Остановись. Следующий этап запускает человек.
-```
-
-3. Добавь задачу `deploy` в `turbo.json` с `cache: false` и скрипт `deploy` в корневой `package.json`.
-
-4. Разреши dev-агенту `*turbo run deploy*`.
-
-5. Проверь, что команда этапа ссылается на `prj_docs/qa_passport.md`.
-
-Новый этап появится в цепочке. Команда проверит `prj_docs/qa_passport.md`.
-
-### Пример 3. Разделить этап на два
-
-Например, разделить 01a на токены и компоненты.
-
-1. Создай две команды в `.opencode/command/`:
-   - `/01a-tokens` — проверяет/создаёт `prj_docs/prj_passport.md`, фиксирует дефекты в `prj_docs/01a-tokens_bugs.md`;
-   - `/01c-components` — проверяет `prj_docs/prj_passport.md` и `prj_design/token-plan.md`.
-
-2. Обнови команды следующих этапов: они должны читать `prj_docs/prj_passport.md` и новые артефакты.
-
-3. Старые отчёты можно оставить как историю. Проверка новых этапов будет смотреть на новые пути.
-
-## Что сознательно не входит
-
-- Публикация UI-кита в npm. Добавляй `tsup` и Changesets, когда появится внешний потребитель.
-- Деплой. Добавляется отдельным этапом, как в примере 2.
-- Визуальная регрессия. Добавляется в этап 08 или 04b.
-- Генерация кода из Figma через MCP. Этап 01a работает через REST API.
-- Полный набор shadcn-компонентов. Base содержит только инфраструктуру; компоненты добавляются точечно командой UI-кита.
+- Публикация UI-кита в npm.
+- Деплой.
+- Визуальная регрессия.
+- Генерация кода из Figma через MCP.
+- Полный набор shadcn-компонентов.
 
 ## Частые проблемы
 
-- `npm: command not found` — установи Node.js LTS, npm идёт вместе с ним.
-- Turbo не видит пакеты — проверь `workspaces` в корневом `package.json` и `name` в пакетах.
-- Playwright не находит браузер — выполни `npx playwright install chromium`.
-- Нет отчёта — проверь файлы, перечисленные в команде этапа.
+- `setup.sh` упал — прочитай последнюю ошибку: скрипт указывает конкретный этап R1–R4.
+- Playwright не находит браузер — `npx playwright install chromium`.
 - Storybook не видит stories — проверь пути в `apps/storybook/.storybook/main.ts`.
 - shadcn CLI не видит `components.json` — запускай его из `packages/ui`.
-- Tailwind-классы не применяются — проверь `@tailwindcss/vite` в app/Storybook и импорт `@repo/ui/styles.css`.
-- Тесты и сборки идут медленно — проект лежит на Windows-диске (`/mnt/c`). Для скорости перенеси его в Linux-раздел, например `~/projects`.
+- Tailwind-классы не применяются — проверь `@tailwindcss/vite` и импорт `@repo/ui/styles.css`.
+- Проект на `/mnt/c` работает медленно — `setup.sh` переносит его на ext4 автоматически.
