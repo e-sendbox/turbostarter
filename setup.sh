@@ -7,11 +7,8 @@
 # 1. Инсталляция
 # R1. Целостность установки
 # R2. Совместимость версий
-# R5. Доступность исполняемых файлов
-# R3. Подключение
-# R4. Корректность конфигурации
-# R6. Доступность ресурсов
-# 2. Итог
+# R3. Конфигурация
+# R4. Доступность и сборка
 
 # =============================================================================
 # 1. ИНСТАЛЛЯЦИЯ
@@ -426,7 +423,7 @@ fi
 
 
 ##################################################################
-# R2.2. Точные семейства версий
+# R2.2. Совместимость версий внутри семейств пакетов
 
 if ! ./node_modules/.bin/syncpack lint; then
 	printf 'Ошибка: syncpack нашёл несогласованные версии.\n' >&2
@@ -434,9 +431,107 @@ if ! ./node_modules/.bin/syncpack lint; then
 fi
 
 ##################################################################
-# R2.3. Совместимость direct-пакетов: типы, optional peers, engines
+# R2.3. Совместимость версий direct-пакетов: типы, optional peers, engines
 
-if ! node turbo_scripts/setup-r2-3.mjs; then
+if ! node --input-type=module <<'NODE'
+import fs from "node:fs";
+import path from "node:path";
+import semver from "semver";
+
+const rootManifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const workspacePatterns = Array.isArray(rootManifest.workspaces)
+  ? rootManifest.workspaces
+  : rootManifest.workspaces?.packages || [];
+
+const workspaceDirs = new Set(["."]);
+for (const pattern of workspacePatterns) {
+  for (const dir of fs.globSync(pattern)) {
+    if (fs.existsSync(path.join(dir, "package.json"))) workspaceDirs.add(dir);
+  }
+}
+
+const workspaceNames = new Set();
+const direct = new Set();
+
+for (const dir of workspaceDirs) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+  if (typeof manifest.name === "string") workspaceNames.add(manifest.name);
+
+  const deps = {
+    ...(manifest.dependencies || {}),
+    ...(manifest.devDependencies || {}),
+    ...(manifest.optionalDependencies || {}),
+  };
+
+  for (const name of Object.keys(deps)) direct.add(name);
+}
+
+for (const name of workspaceNames) direct.delete(name);
+
+const installed = new Map();
+for (const name of direct) {
+  const file = path.join("node_modules", name, "package.json");
+  if (fs.existsSync(file)) {
+    installed.set(name, JSON.parse(fs.readFileSync(file, "utf8")));
+  }
+}
+
+const typesErrors = [];
+const optionalPeerErrors = [];
+const engineErrors = [];
+
+function runtimeNameForTypes(name) {
+  if (!name.startsWith("@types/")) return null;
+  const rest = name.slice("@types/".length);
+  return rest.includes("__") ? `@${rest.replace("__", "/")}` : rest;
+}
+
+for (const [name, manifest] of installed) {
+  const target = runtimeNameForTypes(name);
+  if (!target || !installed.has(target)) continue;
+
+  const typesMajor = semver.major(manifest.version);
+  const runtimeMajor = semver.major(installed.get(target).version);
+  if (typesMajor !== runtimeMajor) {
+    typesErrors.push(`${name}@${manifest.version} vs ${target}@${installed.get(target).version}`);
+  }
+}
+
+for (const [name, manifest] of installed) {
+  const peers = manifest.peerDependencies || {};
+  const meta = manifest.peerDependenciesMeta || {};
+
+  for (const [peer, range] of Object.entries(peers)) {
+    if (!meta[peer]?.optional || !installed.has(peer)) continue;
+    const version = installed.get(peer).version;
+    if (!semver.satisfies(version, range)) {
+      optionalPeerErrors.push(`${name} requires ${peer}@${range}, found ${version}`);
+    }
+  }
+}
+
+for (const [name, manifest] of installed) {
+  const range = manifest.engines?.node;
+  if (range && !semver.satisfies(process.versions.node, range)) {
+    engineErrors.push(`${name}@${manifest.version} requires node ${range}, found ${process.versions.node}`);
+  }
+}
+
+const failures = [
+  ["types", typesErrors],
+  ["optional peers", optionalPeerErrors],
+  ["engines", engineErrors],
+].filter(([, items]) => items.length > 0);
+
+if (failures.length > 0) {
+  for (const [label, items] of failures) {
+    console.error(`Ошибка direct-пакетов: ${label} (${items.length})`);
+    for (const item of items) console.error(`  ${item}`);
+  }
+  process.exit(1);
+}
+NODE
+then
 	printf 'Ошибка: direct-пакеты несовместимы.\n' >&2
 	exit 5
 fi
@@ -444,121 +539,274 @@ fi
 
 
 # =============================================================================
-# R3. ВАЛИДАЦИЯ ПОДКЛЮЧЕНИЯ
+# R3. ВАЛИДАЦИЯ КОНФИГУРАЦИИ
 # =============================================================================
 
 ##################################################################
-# R3.1. Общая сборка и подключение
+# R3.1. Кросс-файловые связи
+#   - дубли имён workspace-пакетов
+#   - turbo.dependsOn -> задачи, пакеты и package scripts
+#   - components.tailwind.css -> существующий файл
+#   - literal-пути tsconfig.include -> существующие пути
+#   - JSON.parse как предусловие, без валидации формата
 
-if ! npm run base:check; then
-	printf 'Ошибка: base:check не прошёл.\n' >&2
+if ! node --input-type=module <<'NODE'
+import fs from "node:fs";
+import path from "node:path";
+
+const errors = [];
+
+function fail(section, message) {
+  console.error(`Ошибка R3.1: [${section}] ${message}`);
+  process.exit(1);
+}
+
+function addError(section, message) {
+  errors.push([section, message]);
+}
+
+function readJson(file, section) {
+  let source;
+  try {
+    source = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    fail(section, `${file}: ${error.message}`);
+  }
+
+  try {
+    return JSON.parse(source);
+  } catch (error) {
+    fail(section, `${file}: ${error.message}`);
+  }
+}
+
+function hasGlob(value) {
+  return ["*", "?", "[", "]", "{", "}", "!"].some((token) => value.includes(token));
+}
+
+function report() {
+  if (errors.length === 0) return;
+
+  console.error(`Ошибка R3.1: найдено проблем: ${errors.length}`);
+  for (const [section, message] of errors) {
+    console.error(`  [${section}] ${message}`);
+  }
+  process.exit(1);
+}
+
+const rootManifest = readJson("package.json", "package.json");
+if (!Array.isArray(rootManifest.workspaces)) {
+  fail("package.json", "workspaces должен быть массивом");
+}
+
+const workspaceDirs = new Set();
+const workspaceManifests = new Map();
+
+for (const pattern of rootManifest.workspaces) {
+  if (typeof pattern !== "string" || pattern.length === 0) {
+    fail("package.json", "workspaces содержит некорректный шаблон");
+  }
+
+  let dirs;
+  try {
+    dirs = fs.globSync(pattern);
+  } catch (error) {
+    fail("package.json", `workspaces: ${pattern}: ${error.message}`);
+  }
+
+  for (const dir of dirs) {
+    const file = path.join(dir, "package.json");
+    if (!fs.existsSync(file)) continue;
+
+    workspaceDirs.add(dir);
+    const manifest = readJson(file, "package.json");
+
+    if (typeof manifest.name !== "string" || manifest.name.length === 0) {
+      fail("package.json", `${file}: name должен быть непустой строкой`);
+    }
+
+    if (workspaceManifests.has(manifest.name)) {
+      addError("package.json", `${file}: повторяется имя пакета ${manifest.name}`);
+    } else {
+      workspaceManifests.set(manifest.name, manifest);
+    }
+  }
+}
+
+const turbo = readJson("turbo.json", "turbo.json");
+if (!turbo.tasks || typeof turbo.tasks !== "object" || Array.isArray(turbo.tasks)) {
+  fail("turbo.json", "tasks должен быть объектом");
+}
+
+for (const [taskName, task] of Object.entries(turbo.tasks)) {
+  if (!task || typeof task !== "object" || Array.isArray(task)) {
+    addError("turbo.json", `${taskName}: задача должна быть объектом`);
+    continue;
+  }
+
+  if (task.dependsOn === undefined) continue;
+  if (!Array.isArray(task.dependsOn)) {
+    addError("turbo.json", `${taskName}: dependsOn должен быть массивом`);
+    continue;
+  }
+
+  for (const dependency of task.dependsOn) {
+    if (typeof dependency !== "string" || dependency.length === 0) {
+      addError("turbo.json", `${taskName}: dependsOn содержит некорректное значение`);
+      continue;
+    }
+
+    if (dependency.startsWith("^")) {
+      const target = dependency.slice(1);
+      if (target.length === 0 || !Object.hasOwn(turbo.tasks, target)) {
+        addError("turbo.json", `${taskName}: нет задачи для ${dependency}`);
+      }
+      continue;
+    }
+
+    if (dependency.includes("#")) {
+      const separator = dependency.indexOf("#");
+      const packageName = dependency.slice(0, separator);
+      const scriptName = dependency.slice(separator + 1);
+      const manifest = workspaceManifests.get(packageName);
+
+      if (!manifest) {
+        addError("turbo.json", `${taskName}: нет пакета ${packageName} для ${dependency}`);
+      } else if (!manifest.scripts || typeof manifest.scripts !== "object" || !Object.hasOwn(manifest.scripts, scriptName)) {
+        addError("turbo.json", `${taskName}: нет скрипта ${scriptName} в ${packageName}`);
+      }
+      continue;
+    }
+
+    if (!Object.hasOwn(turbo.tasks, dependency)) {
+      addError("turbo.json", `${taskName}: нет задачи ${dependency}`);
+    }
+  }
+}
+
+const components = readJson("packages/ui/components.json", "components.json");
+if (!components.tailwind || typeof components.tailwind.css !== "string" || components.tailwind.css.length === 0) {
+  fail("components.json", "tailwind.css должен быть непустой строкой");
+}
+
+const tailwindCss = path.resolve("packages/ui", components.tailwind.css);
+if (!fs.existsSync(tailwindCss)) {
+  addError("components.json", `tailwind.css не найден: ${components.tailwind.css}`);
+}
+
+for (const dir of workspaceDirs) {
+  const file = path.join(dir, "tsconfig.json");
+  if (!fs.existsSync(file)) continue;
+
+  const config = readJson(file, "tsconfig");
+  if (config.include === undefined) continue;
+  if (!Array.isArray(config.include)) {
+    addError("tsconfig", `${file}: include должен быть массивом`);
+    continue;
+  }
+
+  for (const entry of config.include) {
+    if (typeof entry !== "string" || entry.length === 0) {
+      addError("tsconfig", `${file}: include содержит некорректное значение`);
+      continue;
+    }
+    if (hasGlob(entry)) continue;
+    if (!fs.existsSync(path.resolve(dir, entry))) {
+      addError("tsconfig", `${file}: include не найден: ${entry}`);
+    }
+  }
+}
+
+report();
+NODE
+then
+	printf 'Ошибка: кросс-файловые связи невалидны.\n' >&2
 	exit 5
 fi
 
 ##################################################################
-# R3.2. shadcn aliases и paths
+# R3.2. Загрузка конфигов инструментов, которые не проверяет R4
+#   - Vitest: run с --passWithNoTests
+#   - Playwright: test --list --pass-with-no-tests
+#   - Stryker: dry-run
+#   - ESLint: --print-config
+#   - Vite, Storybook, Tailwind и TS проверяет R4
 
-if ! node turbo_scripts/setup-r3-shadcn.mjs; then
-	printf 'Ошибка: components.json содержит некорректные aliases или пути.\n' >&2
+if ! (cd apps/web && ../../node_modules/.bin/vitest run --passWithNoTests); then
+	printf 'Ошибка: Vitest не прошёл smoke-запуск.\n' >&2
 	exit 5
 fi
 
+if ! (cd apps/web && ../../node_modules/.bin/playwright test --list --pass-with-no-tests); then
+	printf 'Ошибка: Playwright не загрузил конфиг в apps/web.\n' >&2
+	exit 5
+fi
 
+if ! (cd apps/storybook && ../../node_modules/.bin/playwright test --list --pass-with-no-tests); then
+	printf 'Ошибка: Playwright не загрузил конфиг в apps/storybook.\n' >&2
+	exit 5
+fi
 
-# =============================================================================
-# R4. ВАЛИДАЦИЯ КОРРЕКТНОСТИ КОНФИГУРАЦИИ
-# =============================================================================
-# R4.1. JSON-конфиги
-#   - package.json
-#   - package-lock.json
-#   - turbo.json
-#   - components.json
-#   - knip.json
-#
-# R4.2. TypeScript/ESLint
-#   - npm run typecheck
-#   - npm run lint
-#
-# R4.3. Vite/Storybook/Tailwind
-#   - npm run app:build
-#   - npm run storybook:build
-#   - npm run tailwind:check
-#
-# R4.4. Test configs
-#   - npx vitest run
-#   - npm run build:test:e2e
-#
-# R4.5. Stryker
-#   - проверить загрузку конфига
-#   - mutation в setup не запускать
-# =============================================================================
+if ! (cd apps/web && ../../node_modules/.bin/stryker run --dryRunOnly --allowEmpty); then
+	printf 'Ошибка: Stryker не прошёл dry-run.\n' >&2
+	exit 5
+fi
 
-# =============================================================================
-# R5. ВАЛИДАЦИЯ ДОСТУПНОСТИ ИСПОЛНЯЕМЫХ ФАЙЛОВ
-# =============================================================================
-# R5.1. Внешние команды
-#   - command -v node npm git opencode
-#
-# R5.2. Локальные CLI
-#   - npx --no-install turbo --version
-#   - vite
-#   - vitest
-#   - playwright
-#   - stryker
-#   - knip
-#   - eslint
-#   - tsc
-#   - prettier
-#   - storybook
-#   - shadcn
-#   - tailwindcss
-#   - http-server
-#
-# R5.3. Браузер
-#   - npx playwright --version
-#   - ls ~/.cache/ms-playwright
-# =============================================================================
+if ! ./node_modules/.bin/eslint --print-config turbo_scripts/figma-fetch.mjs >/dev/null; then
+	printf 'Ошибка: ESLint не загрузил корневой конфиг.\n' >&2
+	exit 5
+fi
+
+if ! (cd apps/web && ../../node_modules/.bin/eslint --print-config src/main.tsx >/dev/null); then
+	printf 'Ошибка: ESLint не загрузил конфиг в apps/web.\n' >&2
+	exit 5
+fi
+
+if ! (cd apps/storybook && ../../node_modules/.bin/eslint --print-config .storybook/main.ts >/dev/null); then
+	printf 'Ошибка: ESLint не загрузил конфиг в apps/storybook.\n' >&2
+	exit 5
+fi
+
+if ! (cd packages/ui && ../../node_modules/.bin/eslint --print-config src/index.ts >/dev/null); then
+	printf 'Ошибка: ESLint не загрузил конфиг в packages/ui.\n' >&2
+	exit 5
+fi
+
+if ! (cd packages/tokens && ../../node_modules/.bin/eslint --print-config src/index.ts >/dev/null); then
+	printf 'Ошибка: ESLint не загрузил конфиг в packages/tokens.\n' >&2
+	exit 5
+fi
 
 # =============================================================================
-# R6. ВАЛИДАЦИЯ ДОСТУПНОСТИ РЕСУРСОВ
-# =============================================================================
-# R6.1. Порты
-#   - 5173
-#   - 6006
-#   - 4173
-#   - 6007
-#   - ss или lsof, если доступны
-#
-# R6.2. Env
-#   - FIGMA_TOKEN: set/MISSING, значение не печатать
-#
-# R6.3. Пути и права
-#   - prj_design/raw
-#   - prj_design/backups
-#   - packages/ui/src/assets
-#   - test -r / test -w
-#
-# R6.4. Сеть
-#   - отдельно не проверять
-#   - установка npm уже проверяет доступ к registry
+# R4. ВАЛИДАЦИЯ ДОСТУПНОСТИ И СБОРКИ
 # =============================================================================
 
-# =============================================================================
-# 2. ИТОГ
-# =============================================================================
-# 2.1. Статус
-#   - установка: ok/fail
-#   - R1-R6: ok/fail
-#
-# 2.2. Следующие шаги
-#   - npm run dev
-#   - npm run storybook
-#   - opencode
-#
-# 2.3. Exit code
-#   - 0 успех
-#   - 2 окружение/версии
-#   - 3 установка
-#   - 4 браузер
-#   - 5 проверки
-# =============================================================================
+##################################################################
+# R4.1. TypeScript и типы
+#   - tsc по всем workspace
+
+if ! npm run typecheck --workspaces --if-present; then
+	printf 'Ошибка: typecheck не прошёл.\n' >&2
+	exit 5
+fi
+
+##################################################################
+# R4.2. Vite/React/Tailwind
+#   - vite build приложения
+
+if ! npm run app:build --workspace @repo/web; then
+	printf 'Ошибка: Vite-сборка приложения не прошла.\n' >&2
+	exit 5
+fi
+
+##################################################################
+# R4.3. Storybook
+#   - storybook build
+#   - отсутствие stories допустимо
+
+if ! npm run storybook:build --workspace @repo/storybook; then
+	printf 'Ошибка: сборка Storybook не прошла.\n' >&2
+	exit 5
+fi
+
+exit 0
