@@ -34,14 +34,14 @@ npm_version="$(npm --version 2>/dev/null || printf 'MISSING')"
 git_version="$(git --version 2>/dev/null || printf 'MISSING')"
 npx_version="$(npx --version 2>/dev/null || printf 'MISSING')"
 
-if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 13) ? 0 : 1)'; then
-	printf 'Ошибка: нужен Node.js >= 22.13. Текущая версия: %s\n' "$node_version" >&2
+if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 24 || (major === 24 && minor >= 15) ? 0 : 1)'; then
+	printf 'Ошибка: нужен Node.js >= 24.15. Текущая версия: %s\n' "$node_version" >&2
 	exit 2
 fi
 
 npm_major="$(npm --version | cut -d. -f1)"
-if [ "$npm_major" -ne 10 ]; then
-	printf 'Ошибка: нужен npm 10.x. Текущая версия: %s\n' "$npm_version" >&2
+if [ "$npm_major" -ne 11 ]; then
+	printf 'Ошибка: нужен npm 11.x. Текущая версия: %s\n' "$npm_version" >&2
 	exit 2
 fi
 
@@ -242,12 +242,19 @@ fi
 
 ##################################################################
 # R1.2. Локальные CLI-бинарники
-#	- все проектные CLI должны быть в корневом node_modules/.bin
+#	- CLI ищется в корневом и workspace node_modules/.bin
 
 direct_clis="turbo vite vitest playwright stryker knip eslint tsc prettier storybook shadcn tailwindcss http-server cn syncpack"
 
 for cli in $direct_clis; do
-	if [ ! -x "node_modules/.bin/$cli" ]; then
+	found=0
+	for bin in node_modules/.bin apps/*/node_modules/.bin packages/*/node_modules/.bin; do
+		if [ -x "$bin/$cli" ]; then
+			found=1
+			break
+		fi
+	done
+	if [ "$found" -ne 1 ]; then
 		printf 'Ошибка: отсутствует локальный CLI: %s\n' "$cli" >&2
 		exit 5
 	fi
@@ -727,10 +734,11 @@ fi
 ##################################################################
 # R3.2. Загрузка конфигов инструментов, которые не проверяет R4
 #   - Vitest: run с --passWithNoTests
-#   - Playwright: test --list --pass-with-no-tests
+#   - Playwright web: test --list --pass-with-no-tests
 #   - Stryker: dry-run
 #   - ESLint: --print-config
 #   - Vite, Storybook, Tailwind и TS проверяет R4
+#   - Playwright Storybook проверяется после R4.3, когда есть storybook-static
 
 if ! (cd apps/web && ../../node_modules/.bin/vitest run --passWithNoTests); then
 	printf 'Ошибка: Vitest не прошёл smoke-запуск.\n' >&2
@@ -739,11 +747,6 @@ fi
 
 if ! (cd apps/web && ../../node_modules/.bin/playwright test --list --pass-with-no-tests); then
 	printf 'Ошибка: Playwright не загрузил конфиг в apps/web.\n' >&2
-	exit 5
-fi
-
-if ! (cd apps/storybook && ../../node_modules/.bin/playwright test --list --pass-with-no-tests); then
-	printf 'Ошибка: Playwright не загрузил конфиг в apps/storybook.\n' >&2
 	exit 5
 fi
 
@@ -802,10 +805,16 @@ fi
 ##################################################################
 # R4.3. Storybook
 #   - storybook build
+#   - Playwright config check после сборки
 #   - отсутствие stories допустимо
 
 if ! npm run storybook:build --workspace @repo/storybook; then
 	printf 'Ошибка: сборка Storybook не прошла.\n' >&2
+	exit 5
+fi
+
+if ! (cd apps/storybook && ../../node_modules/.bin/playwright test --list --pass-with-no-tests); then
+	printf 'Ошибка: Playwright не загрузил конфиг в apps/storybook.\n' >&2
 	exit 5
 fi
 

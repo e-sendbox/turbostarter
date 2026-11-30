@@ -12,7 +12,13 @@
 | `component-plan.md` | компоненты: shadcn-база, варианты, состояния, props/events, поведение, a11y                       |
 | `asset-manifest.json` | source/target/localName для скопированных ассетов                                             |
 | `raw/figma.json`    | сырой ответ Figma REST API                                   |
-| `raw/assets/`       | сырые ассеты из Figma                                        |
+| `raw/styles.json`   | метаданные стилей Figma                                      |
+| `raw/styles-nodes.json` | значения стилей по `node_id`                             |
+| `raw/image-fills.json` | карта imageRef → URL                                     |
+| `raw/exports.json`  | узлы с `exportSettings`                                      |
+| `raw/fetch-summary.json` | итог загрузки и warnings                                |
+| `raw/variables.json` | переменные Figma, если `FIGMA_FETCH_VARIABLES=1`           |
+| `raw/assets/`       | сырые ассеты и превью из Figma                               |
 
 `raw/` не коммитится. Планы, `inventory.json` и `asset-manifest.json` коммитятся.
 
