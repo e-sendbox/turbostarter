@@ -42,6 +42,8 @@
   "devDependencies": {
     "@modelcontextprotocol/server-filesystem": "2.4.1",
     "@repo/eslint-config": "*",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "eslint": "10.16.0",
     "eslint-plugin-tailwindcss": "4.4.0",
     "figma-api": "2.4.0",
