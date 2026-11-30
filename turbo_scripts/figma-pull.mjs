@@ -126,7 +126,13 @@ function extFrom(contentType, fallback = 'bin') {
     'image/svg+xml': 'svg',
     'application/pdf': 'pdf',
   };
-  return map[String(contentType ?? '').split(';')[0].trim()] ?? fallback;
+  return (
+    map[
+      String(contentType ?? '')
+        .split(';')[0]
+        .trim()
+    ] ?? fallback
+  );
 }
 
 async function downloadTo(url, filePath) {
@@ -141,7 +147,10 @@ async function downloadAs(url, dir, baseName, fallbackExt = 'bin') {
   const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} — ${url}`);
   const buffer = Buffer.from(await res.arrayBuffer());
-  const filePath = join(dir, `${baseName}.${extFrom(res.headers.get('content-type'), fallbackExt)}`);
+  const filePath = join(
+    dir,
+    `${baseName}.${extFrom(res.headers.get('content-type'), fallbackExt)}`,
+  );
   await writeFile(filePath, buffer);
   return { filePath, bytes: buffer.length };
 }
@@ -180,6 +189,33 @@ function collectExportNodes(file) {
   return nodes;
 }
 
+function buildNodeIndex(file) {
+  const nodes = [];
+
+  for (const page of file.document?.children ?? []) {
+    walk(page, (node) => {
+      nodes.push({
+        id: node.id,
+        type: node.type,
+        name: node.name,
+        pageId: page.id,
+        pageName: page.name,
+        componentId: node.componentId ?? null,
+        componentSetId: node.componentSetId ?? null,
+        variantProperties: node.variantProperties ?? null,
+        componentPropertyDefinitions: node.componentPropertyDefinitions ?? null,
+        interactions: node.interactions ?? null,
+        transitionDuration: node.transitionDuration ?? null,
+        transitionEasing: node.transitionEasing ?? null,
+        exportSettings: node.exportSettings ?? null,
+        boundVariables: node.boundVariables ?? null,
+      });
+    });
+  }
+
+  return nodes;
+}
+
 async function writeJson(name, value) {
   await writeFile(join(rawDir, name), JSON.stringify(value, null, 2));
 }
@@ -189,9 +225,16 @@ async function main() {
   await rm(assetsDir, { recursive: true, force: true });
   await mkdir(framesDir, { recursive: true });
   await Promise.all(
-    ['figma.json', 'node-index.json', 'styles.json', 'styles-nodes.json', 'image-fills.json', 'exports.json', 'variables.json', 'fetch-summary.json'].map(
-      (name) => rm(join(rawDir, name), { force: true }),
-    ),
+    [
+      'figma.json',
+      'node-index.json',
+      'styles.json',
+      'styles-nodes.json',
+      'image-fills.json',
+      'exports.json',
+      'variables.json',
+      'fetch-summary.json',
+    ].map((name) => rm(join(rawDir, name), { force: true })),
   );
 
   const file = await call('files', () => api.getFile({ file_key: fileKey }));
@@ -209,6 +252,11 @@ async function main() {
   console.log(
     `figma.json: «${summary.name}», pages=${summary.pages.length}, components=${summary.counts.components}, sets=${summary.counts.componentSets}`,
   );
+
+  const nodeIndex = buildNodeIndex(file);
+  await writeJson('node-index.json', nodeIndex);
+  summary.counts.nodes = nodeIndex.length;
+  console.log(`node-index.json: ${nodeIndex.length} nodes`);
 
   const styles = await optional('styles', () => api.getFileStyles({ file_key: fileKey }));
   if (styles) {
@@ -300,7 +348,9 @@ async function main() {
   console.log(`exports: ${exportedFiles}/${exportNodes.length} files`);
 
   if (process.env.FIGMA_FETCH_VARIABLES === '1') {
-    const variables = await optional('variables', () => api.getLocalVariables({ file_key: fileKey }));
+    const variables = await optional('variables', () =>
+      api.getLocalVariables({ file_key: fileKey }),
+    );
     if (variables) {
       await writeJson('variables.json', variables);
       summary.counts.variables = Object.keys(variables.meta?.variables ?? {}).length;

@@ -27,41 +27,25 @@ UI-кит — библиотека:
      - inventory.json — факты: что есть в Figma, нормализованные состояния, interactions, assets, unknown.                - kit-plan.json — решения: что и как строим, какие ассеты берём, какие токены маппим.                                - asset-manifest.json — результат: что реально скопировано, source/target/localName.                                 - prj_passport.md — отчёт: статусы, краткие решения, открытые вопросы, без полного плана.
 
 
-# Params
+# Roles
+- `[T]` turbo-task — детерминированные задачи и гейты.
+- `[A]` dev-агент — inventory, kit-plan, токены, компоненты, отчёт.
+- `[M]` MCP filesystem — только бинарные ассеты.
+- `[H]` человек — URL/key и подтверждение props/open questions.
 
-| в шагах              | заменять на                       |
-| -------------------- | --------------------------------- |
-| `{{passport}}`       | `prj_docs/prj_passport.md`        |
-| `{{check}}`          | `npx turbo run @repo/ui#ui:check` |
-| `{{figma_pull}}`     | `npx turbo run //#figma:pull`     |
-| `{{figma_raw}}`      | `prj_design/raw/figma.json`       |
-| `{{assets_raw}}`     | `prj_design/raw/assets/`          |
-| `{{ui_inventory}}`   | `prj_design/inventory.json`       |
-| `{{token_plan}}`     | `prj_design/token-plan.md`        |
-| `{{asset_plan}}`     | `prj_design/asset-plan.md`        |
-| `{{component_plan}}` | `prj_design/component-plan.md`    |
-| `{{tokens_css}}`     | `packages/tokens/src/tokens.css`  |
-| `{{tokens_index}}`   | `packages/tokens/src/index.ts`    |
+# Input
 
-# StepMap
+1. Выполни `npx turbo run //#check:figma-token`. Exit ≠ 0 — используй skill `access`.
+2. Запроси у человека Figma URL или `FIGMA_FILE_KEY`. Без него не продолжай.
+3. Передай URL/key в `FIGMA_FILE_KEY` для `//#figma:pull`.
+
+# Steps
 
 ```text
-ЛЕГЕНДА
-  [T]  turbo-task
-  [A]  dev-агент
-  [M]  MCP filesystem
-  [H]  человек
-
                     FIGMA URL/key + FIGMA_TOKEN
                                  |
                                  v
-              +--------------------------------------+
-              | //#check:figma-token           [T]   |
-              | проверка FIGMA_TOKEN                 |
-              +------------------+-------------------+
-                                 |
-                                 v
-              +--------------------------------------+
+              +[01]----------------------------------+
               | //#figma:pull                  [T]   |
               | FETCH + INDEX (без jq)               |
               |                                      |
@@ -85,7 +69,7 @@ UI-кит — библиотека:
               +------------------+-------------------+
                                  |
                                  v
-              +--------------------------------------+
+              +[02]----------------------------------+
               | INVENTORY                       [A]  |
               | читает raw + node-index              |
               | -> prj_design/inventory.json         |
@@ -93,7 +77,7 @@ UI-кит — библиотека:
               +------------------+-------------------+
                                  |
                                  v
-              +--------------------------------------+
+              +[03]----------------------------------+
               | PLAN                            [A]  |
               | -> prj_design/kit-plan.json          |
               |                                      |
@@ -105,13 +89,13 @@ UI-кит — библиотека:
               +------------------+-------------------+
                                  |
                                  v
-              +--------------------------------------+
+              +[04]----------------------------------+
               | //#prj:check:inventory2kit-plan  [T] |
               | Ajv: inventory.json + kit-plan.json  |
               +------------------+-------------------+
                                  |
                                  v
-              +--------------------------------------+
+              +[05]----------------------------------+
               | HUMAN                           [H]  |
               | компонент → props                    |
               | + open questions агента, ждет ок     |
@@ -121,7 +105,7 @@ UI-кит — библиотека:
                     (JSON)               -> //#prj:check:inventory2kit-plan -> HUMAN
                                  |
                                  v  подтверждено
-              +--------------------------------------+
+              +[06]----------------------------------+
               | ASSETS                          [A]  |
               |                                 [M]  |
               | source: prj_design/raw/assets/       |
@@ -136,21 +120,21 @@ UI-кит — библиотека:
               +------------------+-------------------+
                                  |
                                  v
-              +--------------------------------------+
+              +[07]----------------------------------+
               | TOKENS                          [A]  |
               | -> packages/tokens/src/tokens.css    |
               | -> packages/tokens/src/index.ts      |
               +------------------+-------------------+
                                  |
                                  v
-              +--------------------------------------+
+              +[08]----------------------------------+
               | COMPONENTS                      [A]  |
               | -> packages/ui/src/components/       |
               | -> packages/ui/src/index.ts          |
               +------------------+-------------------+
                                  |
                                  v
-              +--------------------------------------+
+              +[09]----------------------------------+
               | CHECKS                          [T]  |
               |                                      |
               | //#prj:check:kit-plan2assets         |
@@ -163,22 +147,69 @@ UI-кит — библиотека:
               +------------------+-------------------+
                                  |
                                  v
-              +--------------------------------------+
+              +[10]----------------------------------+
               | REPORT                          [A]  |
               | -> prj_docs/prj_passport.md          |
               | единственный stage-MD                |
               +--------------------------------------+
 ```
 
-Коротко по схеме:
-- `//#figma:pull` делает и FETCH, и INDEX; отдельной `jq`-задачи нет.
-- MCP используется только на `ASSETS`; для него нужны абсолютные пути.
-- `ui:check` запускается только на `CHECKS`, не при токенах/компонентах.
-- `//#prj:check:inventory2kit-plan` — до человека; `//#prj:check:kit-plan2assets` — после копирования ассетов.
-- `setup.sh` в этом флоу не участвует.
-- ASSETS и TOKENS независимы; можно распараллелить, но COMPONENTS — после обоих.
+## Аннотации
 
-# Step
+### 01 //#figma:pull
+
+Выполни `FIGMA_FILE_KEY='<URL or key>' npx turbo run //#figma:pull`. Прочитай `prj_design/raw/fetch-summary.json`: 429/403 — останов без retry; критичные warnings — уточни у человека. Задача сохраняет `raw/*`, `raw/node-index.json` и `raw/assets/`. Inventory здесь не строится.
+
+### 02 INVENTORY
+
+Собери `prj_design/inventory.json` из `prj_design/raw/figma.json` и `prj_design/raw/node-index.json`: frames, styles, components, variants/states, interactions, motion, responsive, content, assets, unknown. Нормализуй состояния (`focused` → `focus` и т.п.). Решений дизайна не принимай.
+
+### 03 PLAN
+
+Собери `prj_design/kit-plan.json`: tokens (primitives/semantic/mapping/themes), assets (nodeId/source/localName/format/purpose), components (shadcn base, variants, states, props/events, slots, a11y, behavior, tokens, custom/compose), openQuestions. MD-планов нет.
+
+### 04 //#prj:check:inventory2kit-plan
+
+Выполни `npx turbo run //#prj:check:inventory2kit-plan`. Ошибки — исправь `inventory.json`/`kit-plan.json` и повтори. HUMAN не запускай, пока задача не вернёт exit 0.
+
+### 05 HUMAN
+
+Покажи человеку только список `компонент → props` и `openQuestions`. Inventory, токены и ассеты не показывай. `packages/**` не меняй. При правках обнови `kit-plan.json`, повтори шаг 04 и покажи снова. После подтверждения запиши approval в паспорт.
+
+### 06 ASSETS
+
+После подтверждения выбери ассеты из `kit-plan.json`. Через MCP filesystem с абсолютными путями: создай target-каталоги, существующий target перенеси в `prj_design/backups/` с уникальным именем, скопируй source из `prj_design/raw/assets/` в `packages/ui/src/assets/`, проверь файл и запиши `prj_design/asset-manifest.json`. Выполни `npx turbo run //#prj:check:kit-plan2assets`. MCP недоступен — стоп и `access`. Figma не вызывай.
+
+### 07 TOKENS
+
+Собери `packages/tokens/src/tokens.css` и TS-зеркало `packages/tokens/src/index.ts` из `kit-plan.json`. Token-plan MD не создавай.
+
+### 08 COMPONENTS
+
+Собери компоненты и `packages/ui/src/index.ts` из `kit-plan.json` и `inventory.json`. Component-plan MD не создавай.
+
+### 09 CHECKS
+
+Выполни `npx turbo run //#prj:check:kit-plan2assets` и `npx turbo run @repo/ui#ui:check`. До 3 циклов: data-ошибки → JSON/assets; ошибки кода → `packages/tokens`/`packages/ui`; падение из-за `package.json`/`turbo.json`/конфигов/зависимостей/тестов → стоп и `access`. После 3-го цикла — вопрос «повтор/стоп». `setup.sh` не запускай.
+
+### 10 REPORT
+
+Обнови `prj_docs/prj_passport.md`: статусы pull/index/inventory/plan/Ajv/human/assets/ui:check, решения, открытые вопросы. Это единственный stage-MD. Остановись; следующий этап запускает человек.
+
+## Остановки
+
+- нет `FIGMA_TOKEN` или exit ≠ 0 на `//#check:figma-token` → `access`;
+- нет URL/`FIGMA_FILE_KEY` → запроси у человека;
+- 429/403 Figma → стоп, без retry;
+- критичные warnings/пустые ключевые данные → вопрос человеку;
+- ошибки Ajv/data не исправляются → стоп;
+- MCP filesystem недоступен → стоп и `access`;
+- human не подтвердил props/open questions → пакеты не менять;
+- `ui:check` падает из-за config/package.json/turbo.json/зависимостей/тестов → стоп и `access`.
+
+# Steps (deprecated)
+
+Не использовать: старый список оставлен для ориентира и будет удалён. Он ссылается на старые MD-планы и `{{...}}`-переменные.
 
 1. Прочитай `prj_docs/prj_passport.md` через `read`. Если файла нет — создай его с разделами: проект, источник дизайна, границы, статусы гейтов.
 2. Выполни `npx turbo run //#check:figma-token`. Exit ≠ 0 — используй skill `access`. `FIGMA_FILE_KEY` возьми из чата; при отсутствии запроси.
