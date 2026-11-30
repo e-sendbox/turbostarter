@@ -11,6 +11,14 @@
       "outputs": [],
       "passThroughEnv": ["FIGMA_TOKEN", "FIGMA_FILE_KEY", "FIGMA_NODE_ID", "FIGMA_FETCH_VARIABLES"]
     },
+    "//#prj:check:inventory2kit-plan": {
+      "cache": false,
+      "outputs": []
+    },
+    "//#prj:check:kit-plan2assets": {
+      "cache": false,
+      "outputs": []
+    },
     "lint": {
       "outputs": []
     },

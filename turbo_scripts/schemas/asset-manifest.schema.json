@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "asset-manifest.schema.json",
+  "title": "01a asset manifest",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["source", "target", "localName", "nodeId"],
+    "properties": {
+      "source": {
+        "type": "string",
+        "minLength": 1
+      },
+      "target": {
+        "type": "string",
+        "minLength": 1
+      },
+      "localName": {
+        "type": "string",
+        "minLength": 1
+      },
+      "nodeId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "format": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": true
+  }
+}

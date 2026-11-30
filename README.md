@@ -122,6 +122,8 @@ Storybook всегда присутствует в workspace. Этапы `/07-st
 `turbo.json` — источник графа задач. Корневые npm-скрипты — алиасы для человека.
 
 - `//#check:figma-token` проверяет `FIGMA_TOKEN`; `//#figma:pull` загружает Figma по `FIGMA_FILE_KEY` и использует тот же токен. Обе задачи запускаются на этапе `/01a-ui-kit`.
+- `//#prj:check:inventory2kit-plan` — data-гейт 01a: Ajv-схемы и проверка перехода `inventory.json → kit-plan.json`.
+- `//#prj:check:kit-plan2assets` — data-гейт 01a: проверка `kit-plan.json → asset-manifest.json` и реальных файлов в `packages/ui/src/assets`.
 - `app:build` зависит от `lint`, `typecheck`, `knip`.
 - `storybook:build` зависит от `lint`, `typecheck`, `@repo/tokens#tokens:build`.
 - `ui:check` — гейт 01a: `lint`, `typecheck`, Stylelint, `publint`, `knip`, компиляция Tailwind и проверки токенов.

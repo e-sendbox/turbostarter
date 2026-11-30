@@ -23,6 +23,9 @@ UI-кит — библиотека:
 Загрузи первым: `access`.
 Методика этапа: `figma-rest-ui-kit`.
 
+# Ключевые артефакты
+     - inventory.json — факты: что есть в Figma, нормализованные состояния, interactions, assets, unknown.                - kit-plan.json — решения: что и как строим, какие ассеты берём, какие токены маппим.                                - asset-manifest.json — результат: что реально скопировано, source/target/localName.                                 - prj_passport.md — отчёт: статусы, краткие решения, открытые вопросы, без полного плана.
+
 
 # Params
 
@@ -43,70 +46,137 @@ UI-кит — библиотека:
 # StepMap
 
 ```text
-[FIGMA URL + FIGMA_TOKEN]
-            │
-            ▼
-     ┌─────────────┐
-     │    FETCH    │  raw/figma.json
-     │             │  raw/styles-nodes.json
-     │             │  raw/image-fills.json
-     │             │  raw/assets/
-     │             │  raw/fetch-summary.json
-     └──────┬──────┘
-            │ raw/*
-            ▼
-     ┌─────────────┐
-     │    INDEX    │  raw/node-index.json
-     │    (jq)     │
-     └──────┬──────┘
-            │ node-index.json
-            ▼
-     ┌─────────────┐
-     │  INVENTORY  │  inventory.json
-     │   (agent)   │
-     └──────┬──────┘
-            │ inventory.json
-            ▼
-     ┌─────────────┐
-     │     PLAN    │  kit-plan.json
-     │   (agent)   │
-     └──────┬──────┘
-            │ kit-plan.json
-            ▼
-     ┌─────────────┐
-     │    HUMAN    │  ответы / правки
-     └──┬───────┬──┘
-        │       │
-        ▼       ▼
-  ┌─────────┐ ┌──────────────┐
-  │ ASSETS  │ │  COMPONENTS  │
-  │  copy   │ │  TSX + index │
-  └────┬────┘ └──────┬───────┘
-       │ assets +    │ code
-       │ manifest    │
-       └──────┬──────┘
-              ▼
-        ┌──────────┐
-        │  CHECKS  │  pass/fail
-        └────┬─────┘
-             ▼
-        ┌──────────┐
-        │  REPORT  │  prj_passport.md
-        └──────────┘
+ЛЕГЕНДА
+  [T]  turbo-task
+  [A]  dev-агент
+  [M]  MCP filesystem
+  [H]  человек
+
+                    FIGMA URL/key + FIGMA_TOKEN
+                                 |
+                                 v
+              +--------------------------------------+
+              | //#check:figma-token           [T]   |
+              | проверка FIGMA_TOKEN                 |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | //#figma:pull                  [T]   |
+              | FETCH + INDEX (без jq)               |
+              |                                      |
+              | ИСТОЧНИК / ИНДЕКС                    |
+              | -> raw/figma.json                    |
+              | -> raw/node-index.json               |
+              |                                      |
+              | ПРОИЗВОДНЫЕ / СТИЛИ                  |
+              | -> raw/styles.json                   |
+              | -> raw/styles-nodes.json             |
+              | -> raw/image-fills.json              |
+              |                                      |
+              | ОПЦИОНАЛЬНО                          |
+              | -> raw/variables.json                |
+              |                                      |
+              | БИНАРНИКИ                            |
+              | -> raw/assets/                       |
+              |                                      |
+              | ЛОГИ                                 |
+              | -> raw/fetch-summary.json            |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | INVENTORY                       [A]  |
+              | читает raw + node-index              |
+              | -> prj_design/inventory.json         |
+              | нормализует states, помечает unknown |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | PLAN                            [A]  |
+              | -> prj_design/kit-plan.json          |
+              |                                      |
+              | tokens: primitives/semantic/mapping  |
+              | assets: nodeId/source/localName      |
+              | components: shadcn base, variants,   |
+              |   states, props/events, slots, a11y  |
+              | openQuestions / unknown              |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | //#prj:check:inventory2kit-plan  [T] |
+              | Ajv: inventory.json + kit-plan.json  |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | HUMAN                           [H]  |
+              | компонент → props                    |
+              | + open questions агента, ждет ок     |
+              +------------------+-------------------+
+                                 |
+                    правки ------+------> INVENTORY / PLAN
+                    (JSON)               -> //#prj:check:inventory2kit-plan -> HUMAN
+                                 |
+                                 v  подтверждено
+              +--------------------------------------+
+              | ASSETS                          [A]  |
+              |                                 [M]  |
+              | source: prj_design/raw/assets/       |
+              |                                      |
+              | filesystem_copy_file                 |
+              | filesystem_move_file  (backup)       |
+              | filesystem_create_directory          |
+              | filesystem_get_file_info             |
+              |                                      |
+              | -> packages/ui/src/assets/           |
+              | -> prj_design/asset-manifest.json    |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | TOKENS                          [A]  |
+              | -> packages/tokens/src/tokens.css    |
+              | -> packages/tokens/src/index.ts      |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | COMPONENTS                      [A]  |
+              | -> packages/ui/src/components/       |
+              | -> packages/ui/src/index.ts          |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | CHECKS                          [T]  |
+              |                                      |
+              | //#prj:check:kit-plan2assets         |
+              |   Ajv manifest + наличие target      |
+              |                                      |
+              | @repo/ui#ui:check                    |
+              |   lint / typecheck / stylelint       |
+              |   publint / knip / tailwind          |
+              |   tokens build                       |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +--------------------------------------+
+              | REPORT                          [A]  |
+              | -> prj_docs/prj_passport.md          |
+              | единственный stage-MD                |
+              +--------------------------------------+
 ```
 
-| Переход | Комментарий |
-| --- | --- |
-| Figma → FETCH | Вход: URL и токен. Выход: raw-файлы. API-клиент с официальной спекой/высоким рейтингом; 429 — останов, без retry. Inventory здесь не строится. |
-| FETCH → INDEX | Вход: raw. Выход: плоский `node-index.json`. `jq` вытаскивает id, type, name, componentId, variant properties, interactions, exportSettings, boundVariables. Решений дизайна нет. |
-| INDEX → INVENTORY | Вход: `node-index.json`. Выход: `inventory.json`. Агент нормализует варианты и состояния (`focused` → `focus` и т.п.), помечает `unknown`. Проверка Ajv. |
-| INVENTORY → PLAN | Вход: `inventory.json`. Выход: `kit-plan.json`. Агент принимает решения: shadcn-база, варианты, states, props/events, a11y, ассеты, открытые вопросы. Отдельного token-этапа нет. Проверка Ajv. |
-| PLAN → HUMAN | Вход: `kit-plan.json`. Выход: подтверждение или правки. Показ summary в чат; файлы не меняются до ответа. |
-| HUMAN → INVENTORY | Обратная связь при неясностях: ответы человека уточняют `unknown` и возвращаются в inventory/plan. |
-| HUMAN → ASSETS | Вход: выбранные ассеты. Выход: `packages/ui/src/assets/` и `asset-manifest.json`. Копирование/бэкап через MCP; Figma не вызывается. |
-| HUMAN → COMPONENTS | Вход: утверждённый план. Выход: TSX и `index.ts`. CSS-переменные/стили используются по месту; отдельного design-token артефакта нет. |
-| ASSETS + COMPONENTS → CHECKS | Вход: код и ассеты. Выход: pass/fail. Специализированные проверки; при fail — цикл исправлений. |
-| CHECKS → REPORT | Вход: результаты проверок. Выход: `prj_docs/prj_passport.md`. Единственный MD-артефакт: статусы, решения, открытые вопросы. |
+Коротко по схеме:
+- `//#figma:pull` делает и FETCH, и INDEX; отдельной `jq`-задачи нет.
+- MCP используется только на `ASSETS`; для него нужны абсолютные пути.
+- `ui:check` запускается только на `CHECKS`, не при токенах/компонентах.
+- `//#prj:check:inventory2kit-plan` — до человека; `//#prj:check:kit-plan2assets` — после копирования ассетов.
+- `setup.sh` в этом флоу не участвует.
+- ASSETS и TOKENS независимы; можно распараллелить, но COMPONENTS — после обоих.
 
 # Step
 
