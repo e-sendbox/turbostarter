@@ -7,7 +7,7 @@ agent: dev
 
 Собрать UI-кит из Figma.
 
-# Артефакт и границы
+# Artifact and Boundaries
 UI-кит — библиотека:
 - CSS/TS-токены;
 - компоненты и состояния;
@@ -23,7 +23,7 @@ UI-кит — библиотека:
 Загрузи первым: `access`.
 Методика этапа: `figma-rest-ui-kit`.
 
-# Ключевые артефакты
+# Key Artifacts
      - inventory.json — факты: что есть в Figma, нормализованные состояния, interactions, assets, unknown.                - kit-plan.json — решения: что и как строим, какие ассеты берём, какие токены маппим.                                - asset-manifest.json — результат: что реально скопировано, source/target/localName.                                 - prj_passport.md — отчёт: статусы, краткие решения, открытые вопросы, без полного плана.
 
 
@@ -154,7 +154,7 @@ UI-кит — библиотека:
               +--------------------------------------+
 ```
 
-## Аннотации
+## Annotations
 
 ### 01 //#figma:pull
 
@@ -196,7 +196,7 @@ UI-кит — библиотека:
 
 Обнови `prj_docs/prj_passport.md`: статусы pull/index/inventory/plan/Ajv/human/assets/ui:check, решения, открытые вопросы. Это единственный stage-MD. Остановись; следующий этап запускает человек.
 
-## Остановки
+## Stop Conditions
 
 - нет `FIGMA_TOKEN` или exit ≠ 0 на `//#check:figma-token` → `access`;
 - нет URL/`FIGMA_FILE_KEY` → запроси у человека;
