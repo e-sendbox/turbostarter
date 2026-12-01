@@ -11,6 +11,10 @@
       "outputs": [],
       "passThroughEnv": ["FIGMA_TOKEN", "FIGMA_FILE_KEY", "FIGMA_NODE_ID", "FIGMA_FETCH_VARIABLES"]
     },
+    "//#site:assets": {
+      "cache": false,
+      "outputs": []
+    },
     "//#prj:check:inventory2kit-plan": {
       "cache": false,
       "outputs": []
@@ -57,6 +61,11 @@
     "storybook:build": {
       "dependsOn": ["lint", "typecheck", "@repo/tokens#tokens:build"],
       "outputs": ["storybook-static/**"]
+    },
+    "//#storybook:shots": {
+      "cache": false,
+      "dependsOn": ["@repo/storybook#storybook:build"],
+      "outputs": []
     },
     "storybook:test": {
       "dependsOn": ["storybook:build"],

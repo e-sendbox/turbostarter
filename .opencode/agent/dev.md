@@ -52,9 +52,11 @@ permission:
     '*turbo run @repo/ui#ui:check*': allow
     '*turbo run //#check:figma-token*': allow
     '*turbo run //#figma:pull*': allow
+    '*turbo run //#site:assets*': allow
     '*turbo run //#prj:check:inventory2kit-plan*': allow
     '*turbo run //#prj:check:kit-plan2assets*': allow
     '*turbo run @repo/storybook#storybook:build*': allow
+    '*turbo run //#storybook:shots*': allow
     '*turbo run @repo/web#app:build*': allow
     '*git status*': allow
     '*git diff*': allow
@@ -75,6 +77,7 @@ permission:
   'filesystem_create_directory': allow
   'filesystem_list_allowed_directories': allow
   'filesystem_get_file_info': allow
+  'playwright_*': allow
 ---
 
 Ты dev-агент.

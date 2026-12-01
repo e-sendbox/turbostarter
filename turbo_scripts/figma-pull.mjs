@@ -7,21 +7,25 @@
  * GET /v1/files/:key/nodes?ids=...   -> raw/styles-nodes.json (style values)
  * GET /v1/files/:key/images          -> raw/image-fills.json -> raw/assets/
  * GET /v1/images/:key?ids=...        -> raw/exports.json + raw/assets/
+ * GET /v1/images/:key?ids=...        -> raw/refs/ (frames + components)
  * GET /v1/files/:key/variables/local -> raw/variables.json (optional, Enterprise)
  *
  * The task only downloads raw data. Inventory and plans are built on the next
  * steps. A 429 is a Figma plan limit: stop the stage and report it; do not retry.
  */
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import * as Figma from 'figma-api';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const rawDir = join(here, '..', 'prj_design', 'raw');
+const rootDir = join(here, '..');
+const rawDir = join(rootDir, 'prj_design', 'raw');
 const assetsDir = join(rawDir, 'assets');
-const framesDir = join(assetsDir, 'frames');
+const refsDir = join(rawDir, 'refs');
+const refsFramesDir = join(refsDir, 'frames');
+const refsComponentsDir = join(refsDir, 'components');
 
 const token = process.env.FIGMA_TOKEN;
 const target = process.argv[2] ?? process.env.FIGMA_FILE_KEY;
@@ -50,6 +54,13 @@ const summary = {
   lastModified: null,
   pages: [],
   counts: {},
+  refs: {
+    dir: 'prj_design/raw/refs',
+    items: [],
+    counts: {},
+    bytes: 0,
+    complete: false,
+  },
   warnings,
   requests: 0,
 };
@@ -169,6 +180,134 @@ function firstFrameId(file) {
   return null;
 }
 
+function collectReferenceNodes(file) {
+  const refs = new Map();
+  const add = (item) => {
+    if (!item.nodeId || refs.has(item.nodeId)) return;
+    refs.set(item.nodeId, { format: 'png', ...item });
+  };
+
+  for (const page of file.document?.children ?? []) {
+    for (const node of page.children ?? []) {
+      if (node.type !== 'FRAME' && node.type !== 'SECTION') continue;
+      add({
+        nodeId: node.id,
+        name: node.name,
+        type: 'frame',
+        scale: 1,
+        pageId: page.id,
+        pageName: page.name,
+      });
+    }
+  }
+
+  for (const [nodeId, set] of Object.entries(file.componentSets ?? {})) {
+    add({
+      nodeId: set.node_id ?? nodeId,
+      name: set.name ?? nodeId,
+      type: 'component-set',
+      scale: 2,
+    });
+  }
+
+  for (const [nodeId, component] of Object.entries(file.components ?? {})) {
+    add({
+      nodeId: component.node_id ?? nodeId,
+      name: component.name ?? nodeId,
+      type: 'component',
+      scale: 2,
+      componentSetId: component.componentSetId ?? null,
+    });
+  }
+
+  return [...refs.values()];
+}
+
+async function downloadReferences(refs) {
+  const counts = {
+    frames: 0,
+    componentSets: 0,
+    components: 0,
+    total: refs.length,
+    downloaded: 0,
+  };
+  let bytes = 0;
+
+  if (refs.length === 0) {
+    warnings.push('refs: no frames or components found');
+  }
+
+  const groups = new Map();
+  for (const item of refs) {
+    if (!groups.has(item.scale)) groups.set(item.scale, []);
+    groups.get(item.scale).push(item);
+  }
+
+  for (const [scale, items] of groups) {
+    for (let index = 0; index < items.length; index += 50) {
+      const chunk = items.slice(index, index + 50);
+      const response = await optional(`refs ${scale}x`, () =>
+        api.getImages(
+          { file_key: fileKey },
+          {
+            ids: chunk.map((item) => item.nodeId).join(','),
+            format: 'png',
+            scale,
+          },
+        ),
+      );
+
+      if (!response) {
+        for (const item of chunk) item.ok = false;
+        continue;
+      }
+
+      const images = response.images ?? {};
+      for (const item of chunk) {
+        const url = images[item.nodeId];
+        if (!url) {
+          item.ok = false;
+          warnings.push(`refs ${scale}x: no url for ${item.nodeId} (${item.name})`);
+          continue;
+        }
+
+        const elementDir = item.type === 'frame' ? refsFramesDir : refsComponentsDir;
+        const filePath = join(elementDir, `${assetName(item.name, item.nodeId)}.png`);
+
+        try {
+          const result = await downloadTo(url, filePath);
+          item.file = relative(rootDir, filePath);
+          item.bytes = result.bytes;
+          item.ok = true;
+          bytes += result.bytes;
+          counts.downloaded += 1;
+        } catch (error) {
+          if (is429(error)) throw error;
+          item.ok = false;
+          warnings.push(`refs ${scale}x ${item.nodeId}: ${error.message}`);
+        }
+      }
+    }
+  }
+
+  for (const item of refs) {
+    if (item.type === 'frame') counts.frames += 1;
+    else if (item.type === 'component-set') counts.componentSets += 1;
+    else counts.components += 1;
+    if (item.ok === undefined) item.ok = false;
+  }
+
+  summary.refs = {
+    dir: 'prj_design/raw/refs',
+    items: refs,
+    counts,
+    bytes,
+    complete: refs.length > 0 && refs.every((item) => item.ok === true),
+  };
+
+  console.log(`refs: ${counts.downloaded}/${counts.total} downloaded`);
+}
+
 function collectExportNodes(file) {
   const nodes = [];
   for (const page of file.document?.children ?? []) {
@@ -222,8 +361,12 @@ async function writeJson(name, value) {
 
 async function main() {
   await mkdir(rawDir, { recursive: true });
+  const file = await call('files', () => api.getFile({ file_key: fileKey }));
+
   await rm(assetsDir, { recursive: true, force: true });
-  await mkdir(framesDir, { recursive: true });
+  await rm(refsDir, { recursive: true, force: true });
+  await mkdir(refsFramesDir, { recursive: true });
+  await mkdir(refsComponentsDir, { recursive: true });
   await Promise.all(
     [
       'figma.json',
@@ -237,7 +380,6 @@ async function main() {
     ].map((name) => rm(join(rawDir, name), { force: true })),
   );
 
-  const file = await call('files', () => api.getFile({ file_key: fileKey }));
   await writeJson('figma.json', file);
 
   summary.name = file.name ?? null;
@@ -257,6 +399,8 @@ async function main() {
   await writeJson('node-index.json', nodeIndex);
   summary.counts.nodes = nodeIndex.length;
   console.log(`node-index.json: ${nodeIndex.length} nodes`);
+
+  await downloadReferences(collectReferenceNodes(file));
 
   const styles = await optional('styles', () => api.getFileStyles({ file_key: fileKey }));
   if (styles) {
@@ -358,28 +502,7 @@ async function main() {
     }
   }
 
-  const effectiveNodeId = requestedNodeId ?? firstFrameId(file);
-  summary.startNodeId = effectiveNodeId ?? null;
-
-  if (effectiveNodeId) {
-    try {
-      const params = { ids: effectiveNodeId, format: 'png', scale: 1 };
-      const response = await call('preview', () => api.getImages({ file_key: fileKey }, params));
-      const url = response.images?.[effectiveNodeId];
-      if (url) {
-        const { bytes } = await downloadTo(url, join(framesDir, `${slug(effectiveNodeId)}.png`));
-        summary.counts.frameBytes = bytes;
-        console.log(`frame ${effectiveNodeId}: saved`);
-      } else {
-        warnings.push(`frame ${effectiveNodeId}: no url`);
-      }
-    } catch (error) {
-      if (is429(error)) throw error;
-      warnings.push(`frame ${effectiveNodeId}: ${error.message}`);
-    }
-  } else {
-    warnings.push('frame: no start node and no top-level frame');
-  }
+  summary.startNodeId = requestedNodeId ?? firstFrameId(file) ?? null;
 
   summary.requests = requests;
   summary.finishedAt = new Date().toISOString();

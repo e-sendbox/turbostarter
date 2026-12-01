@@ -14,6 +14,19 @@
         "prj_design/backups"
       ],
       "cwd": "."
+    },
+    "playwright": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--headless",
+        "--isolated",
+        "--output-dir",
+        "prj_design/raw/site/mcp"
+      ],
+      "cwd": "."
     }
   }
 }

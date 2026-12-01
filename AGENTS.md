@@ -33,15 +33,17 @@ agent: dev [разработка приложений и артефатов UI-�
 	permission: apps кроме тестов, packages, prj_design, prj_docs
 	doc_writer: prj_passport.md
 	command:
-		/01a-ui-kit [UI-кит — чистая библиотека]
-			skill: figma-rest-ui-kit
-			turbo-task: //#figma:pull, //#prj:check:inventory2kit-plan, //#prj:check:kit-plan2assets, @repo/ui#ui:check
-		/07-storybook [Витрина, опционально]
+		/01a-plan-fr-figma [План UI-кита из Figma]
 			skill: —
-			turbo-task: @repo/storybook#storybook:build
-		/03-app [Приложение и отдельный потребитель UI-кита]
+			turbo-task: //#check:figma-token, //#figma:pull, //#prj:check:inventory2kit-plan
+		/01a-plan-fr-site [План UI-кита из сайта]
+			skill: site-source
+			mcp: playwright
+			turbo-task: //#site:assets, //#prj:check:inventory2kit-plan
+		/02a-ui-kit [UI-кит, stories и визуальная сверка]
 			skill: —
-			turbo-task: @repo/web#app:build
+			mcp: filesystem
+			turbo-task: //#prj:check:kit-plan2assets, @repo/ui#ui:check, @repo/storybook#storybook:build, //#storybook:shots
 
 agent: qa [разработка тестов, проверка тестов и приложений app, подготовка отчетов]
 	permission: только тесты в apps, prj_docs
@@ -57,5 +59,35 @@ agent: qa [разработка тестов, проверка тестов и �
 			skill: —
 			turbo-task: @repo/web#test:unit:app, @repo/web#test:e2e:app
 ```
+
+## Agent Turbo task dictionary
+
+`//#` — root task; `@repo/...#` — задача пакета. Описания даны один раз, команды выше ссылаются только на task ID.
+
+- `//#check:figma-token` — проверяет наличие `FIGMA_TOKEN`; exit 1 при отсутствии.
+- `//#figma:pull` — загружает Figma: `raw/figma.json`, `node-index`, styles, refs, assets, `fetch-summary`.
+- `//#site:assets` — скачивает media/fonts/icons из `raw/site/assets.json` в `raw/assets/`, обновляет `assets.json` и `summary.json`.
+- `//#prj:check:inventory2kit-plan` — Ajv и покрытие перехода `inventory.json → kit-plan.json`.
+- `//#prj:check:kit-plan2assets` — Ajv, selected-покрытие и проверка `asset-manifest` + target-файлов.
+- `//#storybook:shots` — снимает все stories в 1440/390 через Playwright, пишет PNG и `index.json` в `raw/refs/storybook/`.
+- `@repo/tokens#tokens:build` — TypeScript-проверка токенов (`tsc --noEmit`).
+- `@repo/ui#ui:check` — агрегирующий UI-гейт: lint, typecheck, stylelint, publint, tailwind, knip, tokens.
+- `@repo/storybook#storybook:build` — собирает static Storybook в `storybook-static/`.
+- `@repo/storybook#storybook:test` — Playwright smoke по stories; зависит от `storybook:build`.
+- `@repo/storybook#dev` — persistent live Storybook на порту 6006.
+- `@repo/web#app:build` — production-сборка приложения через Vite.
+- `@repo/web#test:coverage` — unit-тесты с coverage.
+- `@repo/web#mutation` — mutation-тесты через Stryker.
+- `@repo/web#build:test:unit` — проверка готовности unit-тестов.
+- `@repo/web#test:unit:app` — Vitest unit-тесты приложения + JUnit-отчёт.
+- `@repo/web#build:test:e2e` — сбор списка e2e-тестов через Playwright (`--list`).
+- `@repo/web#test:e2e:app` — Playwright e2e-тесты приложения.
+- `@repo/web#dev` — persistent Vite dev server приложения.
+- `lint` — ESLint в пакетах, где определён скрипт.
+- `typecheck` — `tsc --noEmit` в пакетах, где определён скрипт.
+- `knip` — неиспользуемые exports и зависимости.
+- `stylelint` — линт CSS.
+- `publint` — проверка package exports.
+- `tailwind:check` — сборка Tailwind CSS для проверки.
 
 
