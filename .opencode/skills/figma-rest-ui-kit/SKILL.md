@@ -1,15 +1,15 @@
 ---
 name: figma-rest-ui-kit
-description: "Методика этапа 01a для Figma REST: чтение дерева, variants/states, interactions/transition, inventory, token-plan, component-plan, CSS/TS-токены и критерии качества. Используй при разборе raw Figma JSON, вариантов, состояний и поведения."
+description: 'Методика этапа 01a для Figma REST: чтение дерева, variants/states, interactions/transition, inventory, kit-plan, assets, CSS/TS-токены и критерии качества. Используй при разборе raw Figma JSON, вариантов, состояний и поведения.'
 ---
 
 # Figma REST → UI kit: методика
 
-Команда 01a задаёт шаги и гейты. Здесь — как читать Figma и принимать решения. Форма результата — `prj_design/README.md`.
+Команда 01a задаёт шаги и гейты. Здесь — как читать Figma и принимать решения. Форма результата — `inventory.json`, `kit-plan.json` и `asset-manifest.json`; контракт — `prj_design/README.md`.
 
 ## Границы
 
-- Этап 01a: CSS/TS-токены, компоненты, планы.
+- Этап 01a: CSS/TS-токены, компоненты, kit-plan.
 - Источник: Figma REST API.
 - Контракт: `prj_design/README.md`; отчёт: `prj_docs/prj_passport.md`.
 
@@ -39,24 +39,28 @@ description: "Методика этапа 01a для Figma REST: чтение д
 - Одинаковые значения — один токен; алиасы сохраняй как ссылки, а не дублируй.
 - Имена — по роли, а не по экрану: `--color-surface`, `--text-body`, `--space-4`.
 - Единицы: line-height и opacity — unitless; spacing и radius — px; duration — ms.
-- Темы и режимы собирай по modes; для CSS — `:root` и `[data-theme]`.
+- Темы и режимы собирай по modes; для CSS — `:root` и `.dark`, как в `packages/ui/src/styles.css`.
 - Значение из raw-вида — тоже кандидат в токен; отмечай источник.
 
-## Компоненты и планы
+## Компоненты и kit-plan
 
-- Компонент описывай как API: anatomy, variants, states, props/events, slots, a11y.
+- `inventory.json` фиксирует факты, `kit-plan.json` — решения; не смешивай.
+- Компонент описывай как API: anatomy, variants, states, props/events, slots, a11y; в `kit-plan.components` — componentId, shadcn base, variants, states, props/events, slots, a11y, behavior, tokens, custom/compose.
 - Поведение компонента: default, states, interactions, viewports, loading/error/empty.
 - Для каждого варианта и состояния фиксируй diff от default, а не полное описание.
-- Asset plan: исходный узел, формат, назначение, локальное имя.
+- Assets: nodeId, source, localName, format, purpose, status; selected попадает в `asset-manifest.json`.
 - Неопределённость формулируй как конкретный вопрос: чего не хватает, где это видно, что заблокировано.
 
 ## Критерии качества
 
 - Каждый `var(--...)` имеет определение; каждая тема покрыта.
 - Нет дублей токенов с одинаковым значением и ролью.
+- Каждый компонент из `inventory.json` имеет запись в `kit-plan.json`; planned-компонент имеет props и states.
 - Каждый компонент имеет variants/states, описанные как модификаторы.
 - Поведение каждого публичного компонента описано.
+- Каждый selected asset имеет localName и target в `asset-manifest.json`.
 - Ассеты локальные; временные Figma URL остаются только в raw.
+- MD-планов нет: решения только в `kit-plan.json`.
 - Поведение либо описано, либо помечено `unknown` с вопросом.
 
 ## Источники
