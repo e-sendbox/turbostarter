@@ -66,7 +66,7 @@ agent: qa [разработка тестов, проверка тестов и �
 
 - `//#check:figma-token` — проверяет наличие `FIGMA_TOKEN`; exit 1 при отсутствии.
 - `//#figma:pull` — загружает Figma: `raw/figma.json`, `node-index`, styles, refs, assets, `fetch-summary`.
-- `//#site:assets` — скачивает media/fonts/icons из `raw/site/assets.json` в `raw/assets/`, обновляет `assets.json` и `summary.json`.
+- `//#site:assets` — читает `site.json.assets`, скачивает в `raw/assets/`, пишет `raw/site/assets.json`.
 - `//#prj:check:inventory2kit-plan` — Ajv и покрытие перехода `inventory.json → kit-plan.json`.
 - `//#prj:check:kit-plan2assets` — Ajv, selected-покрытие и проверка `asset-manifest` + target-файлов.
 - `//#storybook:shots` — снимает все stories в 1440/390 через Playwright, пишет PNG и `index.json` в `raw/refs/storybook/`.

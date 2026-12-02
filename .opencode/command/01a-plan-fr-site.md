@@ -8,21 +8,28 @@ agent: dev
 Собрать план UI-кита по запущенному сайту.
 
 # Artifact and Boundaries
-План UI-кита:
-    - inventory.json — факты;
-    - kit-plan.json — решения;
-    - raw/site/ — исходные данные сайта;
-    - raw/refs/ — скриншоты страниц и состояний;
-    - raw/assets/ — бинарные ассеты;
-    - prj_docs/prj_passport.md — отчёт.
 
-Контракт `raw/site/`:
-- `source.json` — url, auth {mode, role}, depth, viewports, startedAt, finishedAt.
-- `page-tree.json` — id, url, title, template, depth, parentId, status, desktop, mobile, dom, a11y.
-- `states.json` — pageId, element, action, state, screenshot, ok.
-- `computed-styles.json` — tokens (colors, type, space, radius, shadow, motion), components.
-- `assets.json` — id, url, type, pageIds, localPath, bytes, ok.
-- `summary.json` — counts, coverage, warnings, skipped.
+План UI-кита:
+- `inventory.json` — факты;
+- `kit-plan.json` — решения;
+- `raw/site/site.json` — source, карта страниц, аудит, summary;
+- `raw/site/assets.json` — результат загрузки ассетов;
+- `raw/refs/` — screenshots страниц и состояний;
+- `raw/assets/` — бинарные ассеты;
+- `prj_docs/prj_passport.md` — отчёт.
+
+Контракт `site.json`:
+- `source` — url, auth {mode, role}, depth, viewports, startedAt/finishedAt;
+- `pages[]` — id, url, title, template, depth, parentId, status, refs, sections, components, states, styles, content, a11y, assetIds, unknown;
+- `assets[]` — id, url, type, pageIds;
+- `summary` — counts, coverage, warnings, skipped.
+
+Контракт `assets.json`:
+- `id`, `url`, `type`, `pageIds`, `localPath`, `bytes`, `ok`.
+
+`assets.json` создаёт только `site:assets`; `site.json` остаётся источником URL.
+
+`raw/site/mcp/` — временный output, не контракт.
 
 Зона: `prj_design`, `prj_docs`.
 
@@ -31,19 +38,22 @@ agent: dev
 Методика: `site-source`.
 
 # Key Artifacts
-     - inventory.json — факты сайта: страницы, UI-паттерны, состояния, токены, ассеты, unknown.
-     - kit-plan.json — решения: компоненты, токены, ассеты.
+- `raw/site/site.json` — source + page map + page audit + summary.
+- `raw/site/assets.json` — output `site:assets`: localPath/bytes/ok.
+- `prj_design/inventory.json` — факты.
+- `prj_design/kit-plan.json` — решения.
+- `prj_docs/prj_passport.md` — статусы и open questions.
 
 # Roles
 - `[T]` turbo-task — детерминированные задачи и гейты.
 - `[A]` dev-агент — inventory, kit-plan, отчёт.
 - `[M]` Playwright MCP — браузер, клики, DOM, скриншоты.
+- `[H]` человек — auth/CAPTCHA/2FA, неясные клики, open questions.
 
 # Input
 1. `SITE_URL` — remote или local. Обязательно.
-2. Auth — роль + login/password или storage state; опционально, по умолчанию анонимно.
+2. Auth — роль + login/password или storage state; по умолчанию анонимно.
 3. `SITE_DEPTH` — предел обхода, по умолчанию 10.
-4. Источник — URL и браузер.
 
 # Steps
 
@@ -52,53 +62,60 @@ agent: dev
                                  |
                                  v
               +[01]----------------------------------+
-              | SITE CAPTURE                   [M]   |
+              | PAGE MAP                        [M]  |
               | Playwright MCP                       |
-              | -> raw/site/source.json              |
-              | -> raw/site/page-tree.json           |
-              | -> raw/site/dom/ + a11y/             |
-              | -> raw/site/computed-styles.json     |
-              | -> raw/site/states.json              |
-              | -> raw/site/assets.json              |
-              | -> raw/refs/pages/ + states/         |
-              | -> raw/assets/                       |
+              | -> site.json: source                 |
+              | -> site.json: pages[discovered]      |
+              | -> site.json: summary                |
               +------------------+-------------------+
                                  |
                                  v
               +[02]----------------------------------+
-              | ASSETS                          [T]  |
-              | //#site:assets                       |
-              | raw/site/assets.json -> raw/assets/  |
+              | PAGE AUDIT                      [M]  |
+              | Playwright MCP, по одной странице    |
+              | -> site.json: pages + assets[] URL   |
+              | -> site.json: summary                |
+              | -> raw/refs/pages/ + states/         |
               +------------------+-------------------+
                                  |
                                  v
               +[03]----------------------------------+
+              | ASSETS                          [T]  |
+              | //#site:assets                       |
+              | site.json.assets -> raw/assets/      |
+              | site.json read-only                  |
+              | -> raw/site/assets.json (output)     |
+              +------------------+-------------------+
+                                 |
+                                 v
+              +[04]----------------------------------+
               | INVENTORY                       [A]  |
-              | raw/site/ + raw/refs/                |
+              | site.json.pages + raw/refs/          |
+              | + raw/site/assets.json               |
               | -> prj_design/inventory.json         |
               | нормализует states, помечает unknown |
               +------------------+-------------------+
                                  |
                                  v
-              +[04]----------------------------------+
+              +[05]----------------------------------+
               | PLAN                            [A]  |
               | -> prj_design/kit-plan.json          |
               |                                      |
               | tokens: primitives/semantic/mapping  |
-              | assets: source/localName/format      |
+              | assets: nodeId/source/localName      |
               | components: shadcn base, variants,   |
               |   states, props/events, slots, a11y  |
               | openQuestions / unknown              |
               +------------------+-------------------+
                                  |
                                  v
-              +[05]----------------------------------+
+              +[06]----------------------------------+
               | //#prj:check:inventory2kit-plan  [T] |
               | Ajv: inventory.json + kit-plan.json  |
               +------------------+-------------------+
                                  |
                                  v
-              +[06]----------------------------------+
+              +[07]----------------------------------+
               | REPORT                          [A]  |
               | -> prj_docs/prj_passport.md          |
               | единственный stage-MD                |
@@ -107,28 +124,43 @@ agent: dev
 
 ## Annotations
 
-### 01 SITE CAPTURE
-Открой `SITE_URL` в Playwright MCP, авторизуйся или анонимно. Построй page-tree по same-origin до `SITE_DEPTH` page-templates. Сними 1440/390, DOM/a11y, styles, состояния и asset URLs в `raw/site/` и `raw/refs/`. Safe-клики: меню, табы, модалки; destructive — `unknown`. Запиши `summary.json`, ассеты — в `raw/assets/`.
+### 01 PAGE MAP
 
-### 02 //#site:assets
+Открой `SITE_URL` в Playwright MCP, авторизуйся или работай анонимно. Пройди same-origin ссылки до `SITE_DEPTH`, сгруппируй страницы по page-templates. Создай `raw/site/site.json` с `source`, `pages[]` (`status: discovered`) и `summary`. Зафиксируй URL, title, template, depth, parentId. Детали страниц собирай на шаге 02.
 
-Выполни `npx turbo run //#site:assets`. Задача скачивает media/fonts/icons из `raw/site/assets.json` в `raw/assets/`, обновляет `assets.json` и `summary.json`. Ошибки — warning и `complete:false`; критичные — HUMAN.
+### 02 PAGE AUDIT
 
-### 03 INVENTORY
-Собери `prj_design/inventory.json` из `raw/site/` и `raw/refs/`: pages, UI-паттерны, states, styles, assets, content, responsive, interactions, unknown. Нормализуй состояния. Inventory — только факты.
+Иди по `pages[]` по одной странице. Сними desktop/mobile screenshots в `raw/refs/pages/`, собери sections, components, states, styles, content и a11y summary. Безопасно прокликай меню, табы и модалки; destructive-клики помечай `unknown`. Состояния и их screenshots сохрани в `raw/refs/states/`. Добавь asset URLs и `assetIds` в `site.json.assets[]`, пути screenshots — в `pages[].refs`, обнови `summary` и статус `covered | partial | unknown`. Следующую страницу начинай после записи текущей; после прерывания продолжай с первой страницы в статусе `discovered` или `partial`. `raw/site/mcp/` — временный output; финальные screenshots перенеси в `raw/refs/`.
 
-### 04 PLAN
-Собери prj_design/kit-plan.json: tokens, assets, components (shadcn base, variants, states, props/events, slots, a11y), openQuestions. Сайт даёт факты, план задаёт архитектуру.
+### 03 //#site:assets
 
-### 05 //#prj:check:inventory2kit-plan
-Выполни `npx turbo run //#prj:check:inventory2kit-plan`. Ошибки — исправь `inventory.json`/`kit-plan.json` и повтори.
+Выполни `npx turbo run //#site:assets`. Задача читает `site.json.assets`, скачивает media/fonts/icons в `raw/assets/` и пишет `raw/site/assets.json` с `localPath`, `bytes`, `ok`. `site.json` и `raw/refs/` оставь в текущем состоянии. Критичные ошибки — `[H]`.
 
-### 06 REPORT
-Обнови prj_docs/prj_passport.md: URL, auth mode, pages/states, inventory/plan/Ajv, unknown, open questions. Остановись; 02a-ui-kit запускает человек.
+### 04 INVENTORY
+
+Собери `prj_design/inventory.json` из `site.json.pages`, `raw/refs/` и `raw/site/assets.json`: pages, UI-паттерны, states, styles, assets, content, responsive, interactions, unknown. Нормализуй состояния. Inventory — только факты.
+
+### 05 PLAN
+
+Собери `prj_design/kit-plan.json` из `inventory.json`: tokens, assets, components (shadcn base, variants, states, props/events, slots, a11y), openQuestions. Для assets бери `nodeId`, `source`, `localName`, `format`. Сайт даёт факты, план задаёт архитектуру.
+
+### 06 //#prj:check:inventory2kit-plan
+
+Выполни `npx turbo run //#prj:check:inventory2kit-plan`. Ошибки исправь в JSON и повтори.
+
+### 07 REPORT
+
+Обнови `prj_docs/prj_passport.md`: URL, auth mode, page map/audit, assets, inventory/plan/Ajv, unknown, open questions. Остановись; `02a-ui-kit` запускает человек.
 
 ## Stop Conditions
-    - нет SITE_URL → запроси;
-    - auth/CAPTCHA/2FA → HUMAN;
-    - Playwright MCP недоступен → access;
-    - достигнут `SITE_DEPTH` или неясный клик → HUMAN/unknown;
-    - ошибки Ajv/data не исправляются → стоп.
+
+Остановись и вызови `access`, когда:
+
+- нет `SITE_URL`;
+- auth/CAPTCHA/2FA блокируют вход — `[H]`;
+- Playwright MCP недоступен;
+- лимит `SITE_DEPTH` исчерпан без покрытия — `[H]`/unknown;
+- screenshot или ref не записан — `[H]`;
+- запись `site.json` завершилась ошибкой — стоп;
+- `site:assets` вернул критичные ошибки — `[H]`;
+- ошибки Ajv/data остаются после исправлений.
