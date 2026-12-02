@@ -23,6 +23,12 @@ Stories:
 
 Гейты: `//#prj:check:kit-plan2assets`, `@repo/ui#ui:check`, `@repo/storybook#storybook:build`.
 
+02a работает по артефактам 01a; Figma/site API и source-факты остаются в 01a.
+`apps/storybook` config используй как базу.
+Page/scenario stories — вне 02a.
+Единственный stage-MD — `prj_docs/prj_passport.md`.
+`//#storybook:shots` формирует доказательства для визуальной сверки.
+
 # Skills
 
 Загрузи первым: `access`.
@@ -40,24 +46,27 @@ Stories:
 
 - `[T]` turbo-task — детерминированные задачи и гейты.
 - `[A]` dev-агент — токены, компоненты, stories, визуальная сверка, отчёт.
-- `[M]` MCP filesystem — бинарные ассеты.
+- `[M]` MCP filesystem — copy/move бинарных ассетов.
 - `[H]` человек — approval плана, openQuestions, просмотр живого Storybook.
 
 # Input
 
 1. `prj_design/kit-plan.json` — approved план и approval в паспорте.
-2. `prj_design/raw/assets/` — выбранные бинарники.
-3. `prj_design/raw/refs/` — reference-скриншоты; обязательны для сверки.
-4. `prj_docs/prj_passport.md` — approval, статусы, openQuestions.
-5. `prj_design/inventory.json` — факты и fixtures.
-6. `packages/tokens`, `packages/ui`, `apps/storybook` — база.
+2. `kit-plan.assets[].source` — путь к выбранному файлу внутри `raw/assets`.
+3. `kit-plan.components[].refs` — reference-файлы компонентов для сверки.
+4. `prj_design/raw/assets/` — выбранные бинарники.
+5. `prj_design/raw/refs/` — reference-скриншоты.
+6. `prj_docs/prj_passport.md` — approval, статусы, openQuestions.
+7. `prj_design/inventory.json` — факты и fixtures.
+8. `packages/tokens`, `packages/ui`, `apps/storybook` — база.
 
 # Steps
 
 ```text
               +[01]----------------------------------+
               | ASSETS                          [M]  |
-              | raw/assets -> packages/ui/src/assets |
+              | kit-plan.assets[source] -> target    |
+              | packages/ui/src/assets/              |
               | -> prj_design/asset-manifest.json    |
               | //#prj:check:kit-plan2assets         |
               +------------------+-------------------+
@@ -90,7 +99,7 @@ Stories:
               | //#storybook:shots                   |
               | -> raw/refs/storybook/index.json      |
               | -> PNG 1440/390                       |
-              | сверка с raw/refs                     |
+              | сверка с kit-plan.components[].refs  |
               +------------------+-------------------+
                                  |
                                  v
@@ -111,7 +120,9 @@ Stories:
 
 ### 01 ASSETS
 
-Скопируй selected assets из `kit-plan.assets`: через MCP filesystem создай target-каталоги, перенеси существующий target в `prj_design/backups/`, скопируй `raw/assets` → `packages/ui/src/assets/`, проверь файл и запиши `prj_design/asset-manifest.json`. При пустом выборе ассетов запиши пустой массив. Выполни `npx turbo run //#prj:check:kit-plan2assets`.
+Для каждого `selected` asset возьми `nodeId`, `source`, `localName` и `format` из `kit-plan.assets`. `source` должен указывать на файл внутри `raw/assets`.
+
+Через MCP filesystem создай target-каталоги, перенеси существующий target в `prj_design/backups/`, скопируй `source` → `packages/ui/src/assets/<localName>`, проверь файл. `asset-manifest.json` запиши обычным edit, не через MCP. При пустом выборе ассетов запиши пустой массив. Выполни `npx turbo run //#prj:check:kit-plan2assets`.
 
 ### 02 TOKENS
 
@@ -119,7 +130,7 @@ Stories:
 
 ### 03 COMPONENTS
 
-Собери planned-компоненты и `packages/ui/src/index.ts` из `kit-plan.json` и `inventory.json`. Используй shadcn/Base UI по плану: variants, sizes, states, props/events, slots, a11y, поведение. Экраны приложения оставь для 03-app.
+Собери planned-компоненты и `packages/ui/src/index.ts` из `kit-plan.json` и `inventory.json`. Используй shadcn/Base UI по плану: variants, sizes, states, props/events, slots, a11y, поведение. Экраны приложения — вне 02a.
 
 ### 04 STORIES
 
@@ -127,7 +138,9 @@ Stories:
 
 ### 05 VISUAL CHECK
 
-Выполни `npx turbo run //#storybook:shots`. Проверь `prj_design/raw/refs/storybook/index.json`: `complete:true` и counts совпадают с planned stories. Открой PNG 1440/390 и сверь с `raw/refs`. Для неточного ref возьми ближайший page/state ref и добавь `openQuestion`. Исправляй расхождения до 2 циклов, после каждого цикла повторяй shots. Живой Storybook открывает человек.
+Выполни `npx turbo run //#storybook:shots`. Проверь `prj_design/raw/refs/storybook/index.json`: `complete:true`, `index.json` записан, counts совпадают с planned stories. Открой PNG 1440/390 и сверь с refs из `kit-plan.components[].refs`.
+
+Если для компонента ref отсутствует — добавь `openQuestion`, не подбирай «ближайший» вручную. Исправляй расхождения до 2 циклов, после каждого цикла повторяй shots. Живой Storybook открывает человек.
 
 ### 06 CHECKS
 
@@ -142,10 +155,13 @@ Stories:
 Остановись и вызови `access`, когда:
 
 - `kit-plan` ждёт approval в паспорте;
-- `raw/assets`, `raw/refs` или selected asset отсутствует;
+- у selected asset нет `source`;
+- `source` вне `raw/assets` или target вне `packages/ui/src/assets`;
+- выбранный файл отсутствует или пустой;
 - MCP filesystem недоступен при selected assets;
 - `//#prj:check:kit-plan2assets` вернул errors;
 - в плане отсутствуют props/states/fixtures;
+- `//#storybook:shots` завершился ошибкой или не записал `index.json`;
 - `//#storybook:shots` вернул `complete:false`;
 - визуальные расхождения остались после 2 циклов;
 - `storybook:build` или `ui:check` падает по config/package/turbo.

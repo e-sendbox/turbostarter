@@ -86,6 +86,16 @@ function storiesFrom(index) {
     .sort((left, right) => left.id.localeCompare(right.id));
 }
 
+async function storyTarget(page) {
+  const root = page.locator('#storybook-root');
+  if ((await root.count()) === 0) return null;
+
+  const child = page.locator('#storybook-root > *').first();
+  const target = (await child.count()) > 0 ? child : root;
+  const box = await target.boundingBox();
+  return box && box.width > 0 && box.height > 0 ? target : root;
+}
+
 async function capture(page, baseUrl, story) {
   const files = {};
   for (const viewport of viewports) {
@@ -94,8 +104,15 @@ async function capture(page, baseUrl, story) {
     await page.goto(url, { waitUntil: 'load', timeout: 30_000 });
     await page.waitForSelector('#storybook-root', { timeout: 15_000 });
     await page.waitForTimeout(250);
+
+    const target = await storyTarget(page);
     const file = join(outputDir, `${slug(story.id)}-${viewport.name}.png`);
-    await page.screenshot({ path: file, fullPage: true, animations: 'disabled' });
+    if (target) {
+      await target.screenshot({ path: file, animations: 'disabled' });
+    } else {
+      console.warn(`storybook-shots: ${story.id}: story root not found, using viewport`);
+      await page.screenshot({ path: file, animations: 'disabled' });
+    }
     files[viewport.name] = relative(rootDir, file);
   }
   return files;

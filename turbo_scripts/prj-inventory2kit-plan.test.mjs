@@ -45,6 +45,7 @@ function kitPlan() {
     assets: [
       {
         nodeId: '1:2',
+        source: 'prj_design/raw/assets/logo.svg',
         localName: 'logo.svg',
         status: 'selected',
       },
@@ -124,9 +125,20 @@ test('unused asset is accounted for without localName', () => {
 
 test('selected asset without localName is reported', () => {
   const plan = kitPlan();
-  plan.assets[0] = { nodeId: '1:2', status: 'selected' };
+  plan.assets[0] = {
+    nodeId: '1:2',
+    source: 'prj_design/raw/assets/logo.svg',
+    status: 'selected',
+  };
   const errors = validateTransition(inventory(), plan, validators);
   assert.ok(codes(errors).includes('ASSET_LOCAL_NAME_MISSING'));
+});
+
+test('selected asset without source is reported', () => {
+  const plan = kitPlan();
+  plan.assets[0] = { nodeId: '1:2', localName: 'logo.svg', status: 'selected' };
+  const errors = validateTransition(inventory(), plan, validators);
+  assert.ok(codes(errors).includes('ASSET_SOURCE_MISSING'));
 });
 
 test('unknown token source is reported', () => {

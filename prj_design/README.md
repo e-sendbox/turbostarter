@@ -7,7 +7,7 @@
 | Файл | Что внутри |
 | --- | --- |
 | `inventory.json` | факты: фреймы/страницы, тексты, стили, переменные, компоненты, варианты/состояния, interactions, motion, responsive, content, assets, unknown |
-| `kit-plan.json` | решения: tokens (primitives/semantic/mapping/themes), assets (nodeId/source/localName/format/purpose/status), components (componentId, shadcn base, variants, states, props/events, slots, a11y, behavior, tokens, custom/compose), openQuestions, unknown |
+| `kit-plan.json` | решения: tokens (primitives/semantic/mapping/themes), assets (nodeId/source/localName/format/purpose/status), components (componentId, shadcn base, variants, states, props/events, slots, a11y, behavior, tokens, refs, custom/compose), openQuestions, unknown |
 | `asset-manifest.json` | результат 02a: nodeId/source/target/localName/format |
 | `raw/figma.json` | сырой ответ Figma REST API |
 | `raw/node-index.json` | плоский индекс узлов: id, type, name, page, componentId, variantProperties, componentPropertyDefinitions, interactions, transition, exportSettings, boundVariables |
@@ -31,6 +31,7 @@
 - Схемы: `turbo_scripts/schemas/inventory.schema.json`, `turbo_scripts/schemas/kit-plan.schema.json`, `turbo_scripts/schemas/asset-manifest.schema.json`.
 - Переход `inventory.json → kit-plan.json`: `//#prj:check:inventory2kit-plan`.
 - Переход `kit-plan.json → asset-manifest.json`: `//#prj:check:kit-plan2assets`.
+- `kit-plan.assets[].source` указывает на файл в `raw/assets`; `kit-plan.components[].refs` — на screenshots в `raw/refs`.
 - Сайт: `//#site:assets` читает `raw/site/site.json.assets`, скачивает в `raw/assets/` и пишет `raw/site/assets.json`.
 - Source-specific evidence (`raw/figma.json`, `raw/site/`, `raw/fetch-summary.json`, `raw/site/assets.json`) в 02a не передаётся.
 - MD-планов нет: решения хранятся в `kit-plan.json`, факты — в `inventory.json`.

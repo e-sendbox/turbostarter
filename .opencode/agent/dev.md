@@ -10,6 +10,7 @@ permission:
     'packages/**': allow
     'prj_design/**': allow
     'prj_docs/**': allow
+    'turbo_scripts/schemas/**': allow
     '*package.json': deny
     '*package-lock.json': deny
     '*turbo.json': deny

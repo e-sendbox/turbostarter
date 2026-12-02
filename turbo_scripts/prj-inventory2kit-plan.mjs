@@ -240,12 +240,29 @@ export function validateTransition(inventory, kitPlan, validators) {
 
     const status = asset.status ?? 'selected';
     const localName = typeof asset.localName === 'string' ? asset.localName : '';
+    const source = typeof asset.source === 'string' ? asset.source : '';
     if (status === 'selected' && localName.length === 0) {
       pushError(
         errors,
         `kit-plan.json.assets[${index}].localName`,
         'ASSET_LOCAL_NAME_MISSING',
         `selected asset has no localName: ${nodeId}`,
+      );
+    }
+    if (status === 'selected' && source.length === 0) {
+      pushError(
+        errors,
+        `kit-plan.json.assets[${index}].source`,
+        'ASSET_SOURCE_MISSING',
+        `selected asset has no source: ${nodeId}`,
+      );
+    }
+    if (source.length > 0 && !source.startsWith('prj_design/raw/assets/')) {
+      pushError(
+        errors,
+        `kit-plan.json.assets[${index}].source`,
+        'ASSET_SOURCE_OUTSIDE',
+        `source is outside raw assets: ${source}`,
       );
     }
     if (localName.length > 0) {

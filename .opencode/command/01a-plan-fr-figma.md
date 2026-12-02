@@ -81,6 +81,7 @@ agent: dev
               | assets: nodeId/source/localName      |
               | components: shadcn base, variants,   |
               |   states, props/events, slots, a11y  |
+              |   refs из raw/refs                   |
               | openQuestions / unknown              |
               +------------------+-------------------+
                                  |
@@ -110,7 +111,7 @@ agent: dev
 
 ### 03 PLAN
 
-Собери `prj_design/kit-plan.json`: tokens (primitives/semantic/mapping/themes), assets (nodeId/source/localName/format/purpose), components (shadcn base, variants, states, props/events, slots, a11y, behavior, tokens, custom/compose), openQuestions. MD-планов нет.
+Собери `prj_design/kit-plan.json`: tokens (primitives/semantic/mapping/themes), assets (nodeId/source/localName/format/purpose), components (shadcn base, variants, states, props/events, slots, a11y, behavior, tokens, refs, custom/compose), openQuestions. `assets[].source` указывает на файл в `raw/assets`, `components[].refs` — на screenshots в `raw/refs`. MD-планов нет.
 
 ### 04 //#prj:check:inventory2kit-plan
 
@@ -126,4 +127,6 @@ agent: dev
 - нет URL/`FIGMA_FILE_KEY` → запроси у человека;
 - 429/403 Figma → стоп, без retry;
 - критичные warnings/пустые ключевые данные → вопрос человеку;
+- selected asset не имеет `source` или `source` вне `raw/assets`;
+- planned component не имеет refs — `openQuestion`;
 - ошибки Ajv/data не исправляются → стоп;
